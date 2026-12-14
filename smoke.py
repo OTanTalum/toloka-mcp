@@ -11,7 +11,7 @@ async def check():
     async with transport as streams:
         async with ClientSession(*streams[:2]) as client:
             await client.initialize()
-            assert len((await client.list_tools()).tools)==4
+            assert {"search_by_director","get_latest","get_categories","search","tracker_search_link"} <= {x.name for x in (await client.list_tools()).tools}
             for name,args in [("tracker_search_link",{"query":"Кобзар","sort":"title","days":30}),("get_latest",{}),("get_categories",{}),("search",{"query":"україн"})]:
                 result = await client.call_tool(name,args)
                 assert not result.isError, result

@@ -91,5 +91,22 @@ def tracker_search_link(
     return {"url":base + "tracker.php?" + urlencode(params), "requires_login":True}
 
 
+from catalog import films
+from transfer import import_search_results, upload
+
+
+@mcp.tool()
+def search_by_director(director: Annotated[str, Field(min_length=1, max_length=100)]) -> dict:
+    """Фільмографія Wikidata за повним ім’ям або QID. Покажіть batches для розширення Toloka MCP.
+    Попросіть код після попереднього перегляду. Лише import_search_results підтверджує збіги на трекері.
+    """
+    return films(director)
+
+
+if os.getenv("TRANSPORT") == "streamable-http":
+    mcp.custom_route("/results", methods=["POST"])(upload)
+    mcp.tool()(import_search_results)
+
+
 if __name__ == "__main__":
     mcp.run(transport=os.getenv("TRANSPORT","stdio"))

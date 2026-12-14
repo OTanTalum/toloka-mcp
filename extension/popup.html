@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8">
+<title>Toloka MCP</title>
+<style>
+body{width:410px;padding:16px;margin:0;font:14px/1.45 system-ui;color:#132e38;background:#f6f9f8}
+h1{font-size:21px;margin:0 0 10px}textarea,input,button{box-sizing:border-box;width:100%;font:inherit;padding:9px;border-radius:7px;border:1px solid #aac3bf;margin:6px 0}
+button{background:#05655d;color:white;cursor:pointer;font-weight:600}button:disabled{opacity:.55}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;background:white;font:13px/1.5 system-ui}
+#status{color:#844122}input{font:16px monospace}
+</style>
+<h1>Толока · Пошук</h1>
+<label>Відкрийте toloka.to та увійдіть. Введіть до 12 запитів, кожен з нового рядка.
+<textarea rows="4" id="terms" placeholder="Чорний лебідь&#10;Кит 2022"></textarea></label>
+<button id="run">Шукати в активній вкладці</button>
+<div id="status" role="status"></div>
+<section hidden id="review">
+<strong>Попередній перегляд</strong>
+<pre id="preview"></pre>
+<p>Запити, назви й номери тем вище передаються на toloka-mcp.onrender.com лише за вашим підтвердженням. Будь-хто з кодом може отримати їх один раз протягом 3 хвилин. Історія чату може зберегти результат.</p>
+<button id="send">Передати показані результати</button>
+</section>
+<section id="done" hidden>Скопіюйте код у свій чат для import_search_results.
+<input readonly id="code"></section>
+<script src="scan.js"></script><script src="popup.js"></script></html>
