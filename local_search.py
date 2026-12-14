@@ -1,4 +1,4 @@
-"""Optional local stdio only. Never read or export browser credentials."""
+"""Local stdio only. Never read or export browser credentials."""
 import re
 from pathlib import Path
 from threading import Lock
@@ -17,7 +17,7 @@ def parse(html):
     soup = BeautifulSoup(html, "html.parser")
     if not any(re.search("Вихід|Вийти", a.get_text()+a.get("title",""), re.I)
                or "login.php?logout=true" in a["href"] for a in soup.select("a[href]")):
-        return {"status":"login_required", "message":"Повторіть вхід через local_search.py"}
+        return {"status":"login_required", "message":"Виконайте uv run kit.py login у папці проєкту"}
     topics = {}
     for a in soup.select("tr a.genmed[href]"):
         match = re.fullmatch(r"(?:https://toloka\.to/|/)?t([1-9]\d{0,9})/?(?:[?#].*)?", a["href"])
@@ -30,13 +30,19 @@ def parse(html):
     return {"status":"ok", "first_page_only":True, "topics":list(topics.values())}
 
 
-def browse(terms, login=False):
+def browse(terms, login=False, logout=False):
     with gate, sync_playwright() as pw:
+        if not (login or logout) and not PROFILE.exists():
+            return [parse("")]
         PROFILE.mkdir(parents=True, exist_ok=True, mode=0o700)
-        ctx = pw.chromium.launch_persistent_context(str(PROFILE), headless=not login,
+        ctx = pw.chromium.launch_persistent_context(str(PROFILE), headless=not (login or logout),
                                                     accept_downloads=False, service_workers="block")
         try:
             page = ctx.new_page()
+            if logout:
+                page.goto(BASE, wait_until="domcontentloaded")
+                input("Натисніть «Вихід» на Толоці, потім Enter у терміналі. ")
+                return
             if login:
                 page.goto(BASE+"login.php", wait_until="domcontentloaded")
                 input("Увійдіть на Толоці. Для наступних запусків виберіть «Запам’ятати». Потім Enter тут. ")

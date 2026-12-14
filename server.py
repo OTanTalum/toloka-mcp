@@ -8,18 +8,13 @@ import httpx
 from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from mcp.server.fastmcp import FastMCP
-from mcp.server.transport_security import TransportSecuritySettings
+from catalog import films, director_query
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from typing import Annotated, Literal
 
-domain = os.getenv("RENDER_EXTERNAL_HOSTNAME") or os.getenv("PUBLIC_HOST")
-mcp = FastMCP("Toloka", host="0.0.0.0" if domain else "127.0.0.1",
-              port=int(os.getenv("PORT", "8000")), stateless_http=True, json_response=True,
-              transport_security=TransportSecuritySettings(
-                  enable_dns_rebinding_protection=True,
-                  allowed_hosts=[domain] if domain else ["localhost:*", "127.0.0.1:*"],
-                  allowed_origins=["https://" + domain] if domain else ["http://localhost:*","http://127.0.0.1:*"]))
+mcp = FastMCP("Toloka MCP Kit")
+LOCAL = os.getenv("TOLOKA_BROWSER", "1") != "0"
 cache = {}
 lock = Lock()
 base = "https://toloka.to/"
@@ -33,7 +28,7 @@ def read(feed):
             return rows
         cache[feed] = monotonic()+30, []
         response = httpx.get(base + ("rss.php?t=1" if feed else ""), timeout=10,
-                             headers={"User-Agent":"Toloka-MCP/0.1"})
+                             headers={"User-Agent":"Toloka-MCP/0.3"})
         response.raise_for_status()
         if feed:
             items = ElementTree.fromstring(response.content).findall("./channel/item")
@@ -62,7 +57,7 @@ def get_categories() -> list[dict]:
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
 def search(query: Annotated[str, Field(min_length=1,max_length=150)], limit: Limit = 10) -> dict:
     """Пошук у чаті. Для запиту «по Аранофскі» повертає фільмографію. Для інших режисерів використай search_by_director.
-    Для назв у хмарі доступні тільки RSS і посилання, у локальному режимі браузера — пошук на Толоці."""
+    Шукай назви на Толоці через локальну сесію. Гостьовий режим охоплює лише RSS."""
     person = director_query(query)
     if person:
         return search_by_director(person)
@@ -101,14 +96,6 @@ def tracker_search_link(
     return {"url":base + "tracker.php?" + urlencode(params), "requires_login":True}
 
 
-from catalog import films, director_query
-from transfer import import_search_results, upload
-
-
-LOCAL = (os.getenv("TOLOKA_BROWSER") == "1" and not domain
-         and os.getenv("TRANSPORT","stdio") == "stdio")
-
-
 def local_results(terms):
     from concurrent.futures import ThreadPoolExecutor
     from local_search import browse
@@ -140,10 +127,5 @@ def search_by_director(director: Annotated[str, Field(min_length=1, max_length=1
     return data
 
 
-if os.getenv("TRANSPORT") == "streamable-http":
-    mcp.custom_route("/results", methods=["POST"])(upload)
-    mcp.tool()(import_search_results)
-
-
 if __name__ == "__main__":
-    mcp.run(transport=os.getenv("TRANSPORT","stdio"))
+    mcp.run(transport="stdio")

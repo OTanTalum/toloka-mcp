@@ -22,3 +22,16 @@ class Chat(unittest.TestCase):
         with patch("server.LOCAL",True):
             self.assertTrue(server.search("Аронофскі")["tracker_checked"])
             self.assertEqual(server.search("Фонтан")["topics"][0]["title"],"Фонтан (2006)")
+
+class Session(unittest.TestCase):
+    def test_signed_out(self):
+        from local_search import parse
+        self.assertEqual(parse('<a href="login.php">Вхід</a>')["status"],"login_required")
+
+    def test_topic_links(self):
+        from local_search import parse
+        html = """<a href="login.php?logout=true">Вихід</a><table><tr><td>
+        <a class="genmed" href="t123">Фонтан (2006)</a>
+        <a class="genmed" href="https://example.com/t123">External</a>
+        </td></tr></table>"""
+        self.assertEqual(parse(html)["topics"],[{"url":"https://toloka.to/t123","title":"Фонтан (2006)"}])

@@ -1,19 +1,22 @@
-import os
+"""Offline MCP handshake using the same command as the installed client."""
 import asyncio
-import sys
+import os
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.client.streamable_http import streamable_http_client
+from kit import config
+
 
 async def check():
-    transport = (streamable_http_client(sys.argv[1]) if len(sys.argv)>1 else
-                 stdio_client(StdioServerParameters(command=sys.executable,args=["server.py"],env={k:v for k,v in os.environ.items() if k.upper().endswith("_PROXY") or k in ("SSL_CERT_FILE","SSL_CERT_DIR")})))
-    async with transport as streams:
-        async with ClientSession(*streams[:2]) as client:
+    params = StdioServerParameters(**config(), env=dict(os.environ))
+    async with stdio_client(params) as streams:
+        async with ClientSession(*streams) as client:
             await client.initialize()
-            assert {"search_by_director","get_latest","get_categories","search","tracker_search_link"} <= {x.name for x in (await client.list_tools()).tools}
-            for name,args in [("tracker_search_link",{"query":"Кобзар","sort":"title","days":30}),("get_latest",{}),("get_categories",{}),("search",{"query":"україн"})]:
-                result = await client.call_tool(name,args)
-                assert not result.isError, result
-                print(name,"OK")
-asyncio.run(check())
+            names = {x.name for x in (await client.list_tools()).tools}
+            assert names == {"search","search_by_director","get_latest","get_categories","tracker_search_link"}
+            result = await client.call_tool("tracker_search_link",{"query":"Кобзар"})
+            assert not result.isError and "tracker.php" in str(result)
+            print("stdio OK", sorted(names))
+
+
+if __name__ == "__main__":
+    asyncio.run(check())

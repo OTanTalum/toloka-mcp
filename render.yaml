@@ -1,5 +1,0 @@
-services:
-  - type: web
-    name: toloka-mcp
-    runtime: docker
-    plan: free
