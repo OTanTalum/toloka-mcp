@@ -1,0 +1,10 @@
+[project]
+name = "toloka-mcp"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "defusedxml>=0.7.1",
+    "httpx>=0.29.0",
+    "mcp>=1.26,<2",
+]
