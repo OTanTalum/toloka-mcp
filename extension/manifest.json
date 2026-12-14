@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toloka MCP",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Пошук у поточній вкладці Толоки з попереднім переглядом результатів.",
   "permissions": ["activeTab", "scripting"],
   "host_permissions": ["https://toloka-mcp.onrender.com/*"],

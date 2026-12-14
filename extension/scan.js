@@ -19,7 +19,12 @@ async function scan(terms) {
     }
     const found = new Map()
     for (const a of root.querySelectorAll('tr a.genmed[href]')) {
-      const id = a.getAttribute('href').match(/^(?:https:\/\/toloka\.to)?\/t([1-9]\d{0,9})\/?(?:[?#].*)?$/)?.[1]
+      // Tracker rows use relative links such as t685794. Resolve against the
+      // tracker URL, since a detached template has no usable document base.
+      let topic
+      try { topic = new URL(a.getAttribute('href'), url) } catch { continue }
+      if (topic.origin !== location.origin || topic.username || topic.password) continue
+      const id = topic.pathname.match(/^\/t([1-9]\d{0,9})\/?$/)?.[1]
       const title = a.textContent.replace(/\s+/g,' ').trim().slice(0,300)
       if (id && title && !found.has(id)) found.set(id,{id,title})
     }
