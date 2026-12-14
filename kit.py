@@ -1,5 +1,6 @@
 """Interactive setup is separate from the MCP process."""
 import argparse
+import os
 import json
 from pathlib import Path
 import shutil
@@ -18,16 +19,32 @@ def config():
     return {"command":uv, "args":["--directory",str(ROOT),"run","--frozen","server.py"]}
 
 
+def find_codex():
+    command = shutil.which("codex.exe" if os.name=="nt" else "codex")
+    if command:
+        return command
+    for key in ("LOCALAPPDATA","ProgramFiles"):
+        if not os.getenv(key):
+            continue
+        root=Path(os.environ[key])/("Microsoft/WinGet" if key=="LOCALAPPDATA" else "WinGet")
+        for exe in root.glob("Packages/OpenAI.Codex_*/codex-*-pc-windows-msvc.exe"):
+            if exe.is_file():
+                return str(exe)
+    raise SystemExit("Codex CLI не знайдено. Виконайте winget install --id OpenAI.Codex -e")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Toloka MCP Kit")
-    parser.add_argument("action", choices=["setup","login","status","logout","config","codex"])
+    parser.add_argument("action", choices=["setup","login","status","logout","config","codex","start"])
     action = parser.parse_args().action
     if action == "config":
         print(json.dumps({"mcpServers":{"toloka":config()}}, indent=2, ensure_ascii=False))
         return
+    if action == "start":
+        raise SystemExit(subprocess.call([find_codex()]))
     if action == "codex":
         cfg = config()
-        subprocess.run(["codex","mcp","add","toloka","--",cfg["command"],*cfg["args"]],check=True)
+        subprocess.run([find_codex(),"mcp","add","toloka","--",cfg["command"],*cfg["args"]],check=True)
         return
     if action == "setup":
         subprocess.run([sys.executable,"-m","playwright","install","chromium"],check=True)

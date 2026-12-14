@@ -1,0 +1,54 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Толока · Кіно</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111519;color:#f8f5ea;font:16px system-ui}main{max-width:1380px;margin:auto;padding:36px 5vw}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #363a3d;padding-bottom:22px;font-size:13px}
+b,summary,a{color:#e8cf88}header b{letter-spacing:3px}h1{font:clamp(34px,6vw,76px) Georgia;margin:36px 0 22px}
+input,select{font:inherit;min-width:0;max-width:100%;color:inherit;background:#20262b;border:1px solid #41484d;padding:11px;border-radius:8px}input{flex:1 1 210px}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,224px),1fr));gap:32px 20px;margin:30px 0}
+article{min-width:0}figure{margin:0;position:relative;aspect-ratio:2/3;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#385255,#262831);display:grid;place-items:center;font:46px Georgia;color:#c4cebc}
+img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+figure a{position:absolute;top:10px;left:10px;background:#101215ed;padding:6px 10px;border-radius:6px;font:600 13px system-ui;text-decoration:none}
+h2{font-size:19px;margin:12px 0 6px}small,footer,header{color:#b3bcc1}small{font-weight:400}
+p,details{font-size:14px;margin:8px 0;line-height:1.55}summary{cursor:pointer}details a{display:block;margin:10px 0;overflow-wrap:anywhere}
+footer{border-top:1px solid #363a3d;padding:22px 0;font-size:13px}
+</style>
+<main><header><b>ТОЛОКА / КІНО</b><span id="count"></span></header><h1></h1>
+<nav><input type="search" placeholder="Назва або рік" aria-label="Пошук">
+<select id="audio" aria-label="Звук"><option value="">Усі версії</option><option>Дубляж UKR</option><option>Аудіо UKR</option><option>Субтитри UKR</option></select>
+<select id="quality" aria-label="Якість"><option value="">Уся якість</option><option>4K</option><option>1080p</option><option>720p</option><option>SD</option></select>
+<select id="sort" aria-label="Сортування"><option>За роком</option><option>За рейтингом</option></select></nav>
+<section></section><footer>Wikidata · Рейтинг IMDb через Cinemeta · Постери MetaHub · Перша сторінка Толоки, до 6 версій на фільм</footer></main>
+<script>
+const data=/*DATA*/;
+const get=s=>document.querySelector(s)
+function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function link(parent,url,label){if(!/^https:\/\/(?:toloka\.to\/t\d+|www\.imdb\.com\/title\/tt\d+\/)$/.test(url))return;const a=add(parent,'a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+get('h1').textContent=data.name
+function draw(){
+ const grid=get('section'), q=get('input').value.trim().toLowerCase(), a=get('#audio').value, k=get('#quality').value
+ grid.replaceChildren()
+ const films=[...data.films].sort((x,y)=>get('#sort').selectedIndex?(y.rating||0)-(x.rating||0):x.year-y.year)
+ for(const f of films){
+  if(![f.title,f.en,f.year].join(' ').toLowerCase().includes(q))continue
+  const topics=(f.toloka?.topics||[]).filter(t=>(!a||t.audio===a)&&(!k||t.quality===k))
+  if((a||k)&&!topics.length)continue
+  const card=add(grid,'article',''), art=add(card,'figure',f.year)
+  if(/^tt\d+$/.test(f.imdb)){
+   if(f.poster){const img=add(art,'img','');img.alt='';img.loading='lazy';img.onerror=()=>img.remove();img.src=f.poster}
+   link(art,'https://www.imdb.com/title/'+f.imdb+'/', 'IMDb '+(f.rating?'★ '+f.rating:'↗'))
+  }
+  add(add(card,'h2',f.title),'small','  '+f.year)
+  if(topics.length){
+    const t=topics[0];link(card,t.url,t.quality+' · '+t.audio+' ↗')
+    const d=add(card,'details','');add(d,'summary','Теми Толоки ('+topics.length+')')
+    for(const topic of topics)if(/^https:\/\/toloka\.to\/t\d+$/.test(topic.url))link(d,topic.url,topic.title)
+  }else add(card,'small',f.toloka?.status==='ok'?'Точних збігів немає':'Не перевірено')
+ }
+ get('#count').textContent='Показано '+grid.children.length+' з '+films.length
+ if(!grid.children.length)add(grid,'p','Змініть фільтри або запит.')
+}
+get('nav').oninput=draw;draw()
+</script></html>

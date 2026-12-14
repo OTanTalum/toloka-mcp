@@ -34,18 +34,21 @@ def lookup(name):
             if re.fullmatch(r"Q[1-9][0-9]{0,11}", x["id"])]
 
 
-def films(director):
+def films(director, actor=False):
     candidates = lookup(director)
     if len(candidates) != 1:
-        return {"candidates": candidates, "next": "Уточніть повне ім’я або передайте QID режисера"}
+        return {"candidates": candidates, "next": "Уточніть повне ім’я або передайте QID особи"}
     person = candidates[0]
-    query = """SELECT ?film ?en ?uk ?article (MIN(YEAR(?d)) AS ?year) WHERE {
+    query = """SELECT ?film ?en ?uk ?article ?imdb (MIN(YEAR(?d)) AS ?year) WHERE {
       ?film wdt:P57 wd:PERSON; wdt:P31 wd:Q11424; wdt:P577 ?d.
+      OPTIONAL {?film wdt:P345 ?imdb}
       OPTIONAL {?film rdfs:label ?uk FILTER(LANG(?uk)="uk")}
       OPTIONAL {?film rdfs:label ?en FILTER(LANG(?en)="en")}
       OPTIONAL { ?article schema:about ?film; schema:isPartOf ?wiki.
         VALUES ?wiki { <https://en.wikipedia.org/> <https://uk.wikipedia.org/> } }
-    } GROUP BY ?film ?en ?uk ?article ORDER BY ?year LIMIT 101""".replace("PERSON", person["id"])
+    } GROUP BY ?film ?en ?uk ?article ?imdb ORDER BY ?year LIMIT 101""".replace("PERSON", person["id"])
+    if actor:
+        query = query.replace("wdt:P57 wd:", "wdt:P161 wd:")
     response = httpx.get("https://query.wikidata.org/sparql", headers=HEADERS,
                          params={"format":"json", "query":query}, timeout=25)
     rows = response.raise_for_status().json()["results"]["bindings"]
@@ -66,8 +69,8 @@ def films(director):
         term = " ".join(title.split())[:140]
         if len(term) < 4:
             term += " " + data["year"]
-        result.append(dict(id=ident, title=title, en=data.get("en"), year=data["year"], article=data["article"],
+        result.append(dict(id=ident, imdb=data.get("imdb"), title=title, en=data.get("en"), year=data["year"], article=data["article"],
                            query=term, url="https://toloka.to/tracker.php?"+urlencode({"nm":term})))
-    return {"director":person, "films":result, "check_manually_no_uk_or_en_article":review, "missing_labels":missing, "truncated":len(rows)>100,
-            "source":"Wikidata P57, P31=Q11424, P577. Можливі пропуски й помилки. Наявність на Толоці не перевірено.",
-            "batches":["\n".join(x["query"] for x in result[i:i+12]) for i in range(0,len(result),12)]}
+    return {("actor" if actor else "director"):person, "films":result,
+            "check_manually_no_uk_or_en_article":review, "missing_labels":missing,
+            "truncated":len(rows)>100, "source":"Wikidata. Наявність на Толоці не перевірено."}

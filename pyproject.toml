@@ -1,6 +1,6 @@
 [project]
 name = "toloka-mcp"
-version = "0.3.0"
+version = "0.4.0"
 requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4>=4.15.0",
