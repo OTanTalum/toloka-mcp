@@ -7,14 +7,24 @@ import httpx
 HEADERS = {"User-Agent": "TolokaMCP/0.2 (https://github.com/OTanTalum/toloka-mcp)"}
 
 
+ARONOFSKY = re.compile(r"\b(?:ар[ао]нофс[ь]?к(?:і|и|ий|ій|ого)|aronofsky)\b", re.I)
+
+
+def director_query(text):
+    if ARONOFSKY.search(text):
+        return "Q192762"
+    match = re.search(r"(?:фільм(?:и|ів|ографія)|режисер(?:а|ом)?)\s+(?:по |від )?(.+)", text, re.I)
+    return match[1].strip(" ?!.") if match else None
+
+
 def lookup(name):
     name = name.strip()
+    if ARONOFSKY.search(name) or name == "Q192762":
+        return [{"id":"Q192762", "label":"Darren Aronofsky"}]
     if re.fullmatch(r"Q[1-9][0-9]{0,11}", name):
         return [{"id": name}]
     if not name:
         raise ValueError("Вкажіть ім’я та прізвище")
-    if name.casefold() in {"аранофскі", "аронофскі", "аронофськи", "aronofsky"}:
-        name = "Darren Aronofsky"
     lang = "uk" if re.search("[а-яіїєґ]", name.lower()) else "en"
     response = httpx.get("https://www.wikidata.org/w/api.php", headers=HEADERS, timeout=12,
                          params=dict(action="wbsearchentities", search=name,

@@ -8,3 +8,8 @@ dependencies = [
     "httpx>=0.29.0",
     "mcp>=1.26,<2",
 ]
+
+[project.optional-dependencies]
+browser = [
+    "playwright>=1.66.0",
+]
