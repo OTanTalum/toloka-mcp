@@ -43,6 +43,7 @@ class Releases(unittest.TestCase):
 
 
 class MovieSearch(unittest.TestCase):
+    @patch("results.lookup",new=lambda key: None)
     @patch("server.LOCAL", True)
     @patch("server.local_results")
     def test_variants(self, search):
@@ -62,6 +63,7 @@ class MovieSearch(unittest.TestCase):
         self.assertEqual(data["summary"].count("https://"),8)
         self.assertIn("1080p · WEB-DL",data["summary"])
 
+    @patch("results.lookup",new=lambda key: None)
     @patch("server.LOCAL", True)
     @patch("server.local_results",return_value=[{"status":"login_required"}])
     def test_interrupted(self, search):

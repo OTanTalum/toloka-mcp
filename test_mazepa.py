@@ -22,14 +22,15 @@ class Mazepa(unittest.TestCase):
                 self.assertEqual(mazepa.index(client),[URL])
             self.assertEqual(mazepa.index(None),[URL])
 
+    @patch("results.lookup",new=lambda key: None)
     @patch("server.LOCAL",False)
     @patch("mazepa.index",return_value=[URL])
-    @patch("mazepa.title",return_value="Чорний лебідь / Black Swan (2010) WEB-DL 1080p Ukr")
+    @patch("mazepa.title",return_value={"title":"Чорний лебідь / Black Swan (2010) WEB-DL 1080p Ukr"})
     def test_search(self,title,index):
         film = server.Movie(title="Black Swan",alternate="Чорний лебідь",year=2010)
         result = server.search_movies([film],tracker="mazepa")
         title.assert_called_once()
-        self.assertIn("Mazepa · 1080p",result["summary"])
+        self.assertIn("Mazepa | Чорний лебідь / Black Swan | 2010 | 1080p",result["summary"])
         self.assertEqual(len(result["films"][0]["variants"]),1)
         title.side_effect = ValueError()
         self.assertEqual(server.search_movies([film],tracker="mazepa")["films"][0]["variants"],[])

@@ -36,8 +36,24 @@ def find_codex():
 
 
 def main():
+    if sys.argv[1:2] == ["search"]:
+        import logging
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        from results import display
+        from server import search, search_movies, Movie
+        cli = argparse.ArgumentParser(prog="kit.py search")
+        cli.add_argument("query")
+        cli.add_argument("--year",type=int)
+        cli.add_argument("--tracker",choices=["auto","utp","toloka","mazepa"],default="auto")
+        opts = cli.parse_args(sys.argv[2:])
+        data = (search_movies([Movie(title=opts.query,year=opts.year)],tracker=opts.tracker)
+                if opts.year else search(opts.query,tracker=opts.tracker))
+        if "rows" not in data:
+            cli.error("Уточніть назву або ім’я.")
+        display(data)
+        return
     parser = argparse.ArgumentParser(description="Toloka MCP Kit")
-    parser.add_argument("action", choices=["setup","login","status","logout","config","codex","start"])
+    parser.add_argument("action", choices=["search","setup","login","status","logout","config","codex","start"])
     parser.add_argument("site", nargs="?", choices=["toloka","utp"], default="toloka")
     parser.add_argument("--terminal", action="store_true")
     mode = parser.add_mutually_exclusive_group()

@@ -40,6 +40,7 @@ class Utp(unittest.TestCase):
             self.assertFalse(utopia.MARKER.exists())
             store.delete_password.assert_called_once()
 
+    @patch("results.lookup",new=lambda key: None)
     @patch("server.LOCAL",True)
     @patch("utopia.MARKER")
     @patch("local_search.browse")

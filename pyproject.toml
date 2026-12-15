@@ -9,4 +9,5 @@ dependencies = [
     "keyring>=25",
     "mcp>=1.26,<2",
     "playwright>=1.66.0",
+    "rich>=13",
 ]

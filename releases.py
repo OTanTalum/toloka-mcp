@@ -69,15 +69,3 @@ def series_page(page,season):
         key=str(a) if a==b else f"{a}–{b}"
         result.setdefault(key,[]).append(describe(topic))
     return {"status":"ok","first_page_only":True,"seasons":{k:sorted(v,key=rank,reverse=True)[:6] for k,v in result.items()}}
-
-
-def variant_label(topic):
-    return " · ".join(x for x in (
-        topic.get("tracker"), topic["quality"], topic["source"], topic["codec"], topic["hdr"],
-        topic["edition"], topic["audio"],
-        f'{topic["size"]/2**30:.2f} GiB' if "size" in topic else "",
-        f'сіди {topic["seeders"]}' if "seeders" in topic else "") if x)
-
-
-def variant_lines(page):
-    return [f'  - {variant_label(t)} · {t.get("url", "")}' for t in page["topics"]]

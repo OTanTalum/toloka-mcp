@@ -45,6 +45,8 @@ def topics(html):
         item = dict(title=text,url=f"{BASE}/torrents/{ident}",tracker="UTP")
         row = a.find_parent("tr")
         if row:
+            from results import metadata
+            item.update(metadata(row))
             seeds = row.select_one(".torrent-listings__seeders, .torrent__seeders, td.seeders")
             if seeds and seeds.get_text(strip=True).isdigit():
                 item["seeders"] = int(seeds.get_text(strip=True))

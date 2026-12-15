@@ -11,6 +11,7 @@ class Chat(unittest.TestCase):
             self.assertEqual(lookup(q)[0]["id"],"Q192762")
         self.assertIsNone(director_query("Чорний лебідь"))
 
+    @patch("results.lookup",new=lambda key: None)
     @patch("server.films")
     @patch("server.local_results")
     def test_modes(self, browser, films):

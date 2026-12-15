@@ -51,6 +51,9 @@ def request(client, name=None):
             if not re.fullmatch("[1-9][0-9]{0,11}", ident) or not isinstance(title,str):
                 continue
             t = {"title":title[:300], "url":"https://utp.to/torrents/"+ident, "tracker":"UTP"}
+            imdb = str(a.get("imdb_id","")).removeprefix("tt")
+            if re.fullmatch("[1-9][0-9]{4,9}|0[0-9]{6,9}",imdb):
+                t["imdb"] = "tt"+imdb.zfill(7)
             for field in ("size","seeders"):
                 if re.fullmatch("[0-9]{1,18}",str(a.get(field))):
                     t[field] = int(a[field])

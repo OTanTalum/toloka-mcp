@@ -56,12 +56,19 @@ def index(client):
 def title(client,url):
     res = client.get(url)
     res.raise_for_status()
-    tag = BeautifulSoup(res.content,"html.parser").title
+    from results import metadata
+    soup = BeautifulSoup(res.content,"html.parser")
+    tag = soup.title
     text = tag.get_text(strip=True) if tag else ""
     name, sep, _ = text.partition(" - Мазепа Торент")
     if not sep or name.casefold() in ("увійти","помилка","інформація"):
         raise ValueError("unexpected topic")
-    return name[:300]
+    size = soup.find(string=re.compile(r"^\s*Розмір\s*:\s*$",re.I))
+    info = metadata(soup)
+    info.pop("size",None)
+    if size and size.find_parent("tr"):
+        info.update(metadata(size.find_parent("tr")))
+    return {"title":name[:300],**info}
 
 
 def browse(terms):
@@ -109,10 +116,10 @@ def browse(terms):
         for term,group in zip(terms,candidates):
             rows = []
             for url in group[:50]:
-                name = checked.get(url)
+                info = checked.get(url)
                 fallback = TOPIC.fullmatch(url)[1].replace("-"," ").replace(" sezon "," сезон ")
-                rows.append(dict(title=name or fallback,url=url,tracker="Mazepa",
-                                 evidence="page_title" if name else "sitemap_only"))
+                rows.append(dict(**(info or {"title":fallback}),url=url,tracker="Mazepa",
+                                 evidence="page_title" if info else "sitemap_only"))
             pages.append(dict(status="ok" if slug(term) else "unsupported_query",
                               topics=rows,truncated=len(group)>50))
         return pages

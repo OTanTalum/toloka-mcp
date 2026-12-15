@@ -35,7 +35,8 @@ def parse(html):
         match = re.fullmatch(r"(?:https://toloka\.to/|/)?t([1-9]\d{0,9})/?(?:[?#].*)?", a["href"])
         title = " ".join(a.get_text().split())[:300]
         if match and title:
-            topics[match[1]] = {"title":title, "url":BASE+"t"+match[1]}
+            from results import metadata
+            topics[match[1]] = {"title":title, "url":BASE+"t"+match[1], **metadata(a.find_parent("tr"))}
     text = " ".join(soup.stripped_strings)
     if not topics and not re.search("нічого не знайдено|Пошук дав 0 результат", text, re.I):
         return {"status":"unexpected_page"}
