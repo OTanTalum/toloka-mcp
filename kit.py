@@ -23,6 +23,8 @@ def find_codex():
     command = shutil.which("codex.exe" if os.name=="nt" else "codex")
     if command:
         return command
+    if sys.platform == "darwin":
+        raise SystemExit("Codex CLI не знайдено. Виконайте brew install --cask codex")
     for key in ("LOCALAPPDATA","ProgramFiles"):
         if not os.getenv(key):
             continue

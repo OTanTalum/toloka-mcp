@@ -2,6 +2,13 @@
 
 Локальний MCP-сервер для пошуку на [Толоці](https://toloka.to/). Кожен запускає власний процес на комп’ютері та входить у власний акаунт через окремий Chromium. Потрібен клієнт із підтримкою **stdio**, наприклад Codex CLI, Cursor або Claude Desktop. Вебверсія ChatGPT напряму не підключається до локального stdio.
 
+## macOS · Apple Silicon та Intel
+
+1. [Завантажте ZIP](https://github.com/OTanTalum/toloka-mcp/archive/refs/heads/main.zip), розпакуйте й збережіть у постійній папці на Mac. Використовуйте чисту копію без Windows-папки .venv.
+2. Якщо ще немає uv та Codex CLI, встановіть [Homebrew](https://brew.sh/). У Terminal введіть `zsh `, перетягніть файл `install.command` у вікно та натисніть Enter.
+3. Скрипт встановлює відсутні uv і Codex CLI через Homebrew, завантажує Chromium, перевіряє сесію, запускає вхід за потреби та реєструє або оновлює запис toloka у Codex. Увійдіть у Толоку, виберіть «Запам’ятати» на приватному Mac, залиште Chromium відкритим і натисніть Enter у Terminal. За запитом увійдіть у Codex.
+4. Після запуску Codex введіть `/mcp`. Має з’явитися toloka з 8 інструментами. Надалі запускайте `start.command` через zsh так само або введіть `codex` у Terminal.
+
 ## Windows · 0.4.0
 
 [Завантажте ZIP](https://github.com/OTanTalum/toloka-mcp/archive/refs/heads/main.zip) та розпакуйте в окрему постійну папку. Закрийте попередній сеанс Codex. Відкрийте **install.bat**. Він перевірить uv, встановить Chromium, перевірить вхід і запропонує зареєструвати або оновити сервер toloka в Codex. Якщо uv чи Codex CLI бракує, інсталятор запропонує встановлення через WinGet. Для Codex виберіть Y. Старий профіль Толоки зберігається. Для запуску відкрийте **start.bat**, навіть якщо команда codex відсутня в PATH.
