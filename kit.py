@@ -38,7 +38,16 @@ def find_codex():
 def main():
     parser = argparse.ArgumentParser(description="Toloka MCP Kit")
     parser.add_argument("action", choices=["setup","login","status","logout","config","codex","start"])
-    action = parser.parse_args().action
+    parser.add_argument("site", nargs="?", choices=["toloka","utp"], default="toloka")
+    parser.add_argument("--terminal", action="store_true")
+    args = parser.parse_args()
+    action = args.action
+    if args.site == "utp":
+        if action not in ("login","status","logout"):
+            parser.error("UTP підтримує login, status, logout")
+        from utopia import credential
+        credential(action)
+        return
     if action == "config":
         print(json.dumps({"mcpServers":{"toloka":config()}}, indent=2, ensure_ascii=False))
         return
@@ -52,7 +61,7 @@ def main():
         subprocess.run([sys.executable,"-m","playwright","install","chromium"],check=True)
     before = None
     if action in ("login","setup","logout"):
-        before = browse([], login=action!="logout", logout=action=="logout")
+        before = browse([], login=action!="logout", logout=action=="logout", terminal=args.terminal)
     # Reopen the profile to test persistence, without reading cookies.
     state = browse(["Кобзар"])[0]["status"]
     if state == "ok":

@@ -6,6 +6,7 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "defusedxml>=0.7.1",
     "httpx>=0.29.0",
+    "keyring>=25",
     "mcp>=1.26,<2",
     "playwright>=1.66.0",
 ]

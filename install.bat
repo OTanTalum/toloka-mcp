@@ -19,6 +19,8 @@ if errorlevel 1 (
   uv run --frozen python kit.py login
   if errorlevel 1 goto fail
 )
+choice /M "Connect UTP.to via API Key"
+if not errorlevel 2 uv run --frozen python kit.py login utp
 choice /M "Register or update toloka in Codex CLI"
 if errorlevel 2 goto other
 uv run --frozen python kit.py codex

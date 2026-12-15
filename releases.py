@@ -73,8 +73,10 @@ def series_page(page,season):
 
 def variant_label(topic):
     return " · ".join(x for x in (
-        topic["quality"], topic["source"], topic["codec"], topic["hdr"],
-        topic["edition"], topic["audio"]) if x)
+        topic.get("tracker"), topic["quality"], topic["source"], topic["codec"], topic["hdr"],
+        topic["edition"], topic["audio"],
+        f'{topic["size"]/2**30:.2f} GiB' if "size" in topic else "",
+        f'сіди {topic["seeders"]}' if "seeders" in topic else "") if x)
 
 
 def variant_lines(page):

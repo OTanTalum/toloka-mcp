@@ -42,12 +42,12 @@ def parse(html):
     return {"status":"ok", "first_page_only":True, "topics":list(topics.values())}
 
 
-def browse(terms, login=False, logout=False):
+def browse(terms, login=False, logout=False, terminal=False):
     with gate, sync_playwright() as pw:
         if not (login or logout) and not PROFILE.exists():
             return [{"status":"login_required","message":"Виконайте uv run kit.py login"}]
         PROFILE.mkdir(parents=True, exist_ok=True, mode=0o700)
-        ctx = pw.chromium.launch_persistent_context(str(PROFILE), channel="chromium", headless=not (login or logout),
+        ctx = pw.chromium.launch_persistent_context(str(PROFILE), channel="chromium", headless=(login and terminal) or not (login or logout),
                                                     accept_downloads=False, service_workers="block")
         try:
             page = ctx.new_page()
@@ -57,7 +57,22 @@ def browse(terms, login=False, logout=False):
                 return
             if login:
                 page.goto(BASE+"login.php", wait_until="domcontentloaded")
-                input("Увійдіть на Толоці. Для наступних запусків виберіть «Запам’ятати». Потім Enter тут. ")
+                if terminal:
+                    from utopia import hidden
+                    from urllib.parse import urljoin
+                    form = page.locator('form[name="login"]')
+                    if (not page.url.startswith(BASE) or form.count() != 1 or
+                            urljoin(page.url, form.get_attribute("action") or "") != BASE+"login.php" or
+                            (form.get_attribute("method") or "").lower() != "post"):
+                        raise SystemExit("Форма недоступна. Спробуйте uv run kit.py login")
+                    page.route("**/*", lambda route: route.continue_()
+                               if route.request.url.startswith(BASE) else route.abort())
+                    form.locator('[name=username]').fill(input("Логін Толоки: ").strip())
+                    form.locator('[name=autologin]').check()
+                    form.locator('[name=password]').fill(hidden("Пароль Толоки: "))
+                    form.locator('[name=login]').click()
+                else:
+                    input("Увійдіть на Толоці. Для наступних запусків виберіть «Запам’ятати». Потім Enter тут. ")
                 check = ctx.new_page()
                 check.goto(BASE+"tracker.php?"+urlencode({"nm":"Кобзар"}), wait_until="domcontentloaded")
                 state = session_state(check.content())

@@ -16,6 +16,10 @@ uv run --frozen python -m playwright install chromium
 if ! uv run --frozen python kit.py status; then
   uv run --frozen python kit.py login
 fi
+read -r "answer?Підключити UTP.to через API Key? [y/N] "
+if [[ "$answer" == [yYтТ] ]]; then
+  uv run --frozen python kit.py login utp || echo "UTP не підключено. Повторіть login utp пізніше."
+fi
 uv run --frozen python smoke.py
 codex login status || codex login
 uv run --frozen python kit.py codex
