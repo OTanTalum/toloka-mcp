@@ -50,8 +50,9 @@ def main():
         return
     if action == "setup":
         subprocess.run([sys.executable,"-m","playwright","install","chromium"],check=True)
+    before = None
     if action in ("login","setup","logout"):
-        browse([], login=action!="logout", logout=action=="logout")
+        before = browse([], login=action!="logout", logout=action=="logout")
     # Reopen the profile to test persistence, without reading cookies.
     state = browse(["Кобзар"])[0]["status"]
     if state == "ok":
@@ -61,6 +62,8 @@ def main():
         if action == "setup":
             print("Для Codex CLI виконайте uv run kit.py codex. Для інших клієнтів — uv run kit.py config.")
     elif state == "login_required":
+        if before == "signed_in":
+            raise SystemExit("Вхід підтверджено, але після перезапуску Толока просить увійти знову. Перевірте «Запам’ятати».")
         print("Активної сесії немає.")
         if action != "logout":
             raise SystemExit("Виконайте uv run kit.py login та виберіть «Запам’ятати».")

@@ -13,11 +13,23 @@ PROFILE = Path.home() / ".toloka-mcp" / "chromium"
 gate = Lock()
 
 
-def parse(html):
+def session_state(html):
     soup = BeautifulSoup(html, "html.parser")
-    if not any(re.search("Вихід|Вийти", a.get_text()+a.get("title",""), re.I)
+    if any(re.search("Вихід|Вийти", a.get_text()+a.get("title",""), re.I)
                or "login.php?logout=true" in a["href"] for a in soup.select("a[href]")):
+        return "signed_in"
+    if soup.select_one('input[type=password], a[href*="login.php"]:not([href*="logout"])'):
+        return "login_required"
+    return "unexpected_page"
+
+
+def parse(html):
+    state = session_state(html)
+    if state == "unexpected_page":
+        return {"status":state}
+    if state == "login_required":
         return {"status":"login_required", "message":"Виконайте uv run kit.py login у папці проєкту"}
+    soup = BeautifulSoup(html, "html.parser")
     topics = {}
     for a in soup.select("tr a.genmed[href]"):
         match = re.fullmatch(r"(?:https://toloka\.to/|/)?t([1-9]\d{0,9})/?(?:[?#].*)?", a["href"])
@@ -33,9 +45,9 @@ def parse(html):
 def browse(terms, login=False, logout=False):
     with gate, sync_playwright() as pw:
         if not (login or logout) and not PROFILE.exists():
-            return [parse("")]
+            return [{"status":"login_required","message":"Виконайте uv run kit.py login"}]
         PROFILE.mkdir(parents=True, exist_ok=True, mode=0o700)
-        ctx = pw.chromium.launch_persistent_context(str(PROFILE), headless=not (login or logout),
+        ctx = pw.chromium.launch_persistent_context(str(PROFILE), channel="chromium", headless=not (login or logout),
                                                     accept_downloads=False, service_workers="block")
         try:
             page = ctx.new_page()
@@ -46,7 +58,11 @@ def browse(terms, login=False, logout=False):
             if login:
                 page.goto(BASE+"login.php", wait_until="domcontentloaded")
                 input("Увійдіть на Толоці. Для наступних запусків виберіть «Запам’ятати». Потім Enter тут. ")
-                return
+                check = ctx.new_page()
+                check.goto(BASE+"tracker.php?"+urlencode({"nm":"Кобзар"}), wait_until="domcontentloaded")
+                state = session_state(check.content())
+                print(f"Стан у відкритому браузері: {state}")
+                return state
             page.route("**/*", lambda route: route.continue_() if
                        route.request.resource_type == "document" and
                        route.request.url.startswith(BASE+"tracker.php?") else route.abort())

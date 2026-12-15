@@ -35,3 +35,9 @@ class Session(unittest.TestCase):
         <a class="genmed" href="https://example.com/t123">External</a>
         </td></tr></table>"""
         self.assertEqual(parse(html)["topics"],[{"url":"https://toloka.to/t123","title":"Фонтан (2006)"}])
+
+    def test_session_states(self):
+        from local_search import parse, session_state
+        self.assertEqual(parse("<title>Loading</title>")["status"], "unexpected_page")
+        self.assertEqual(session_state('<input type="password">'), "login_required")
+        self.assertEqual(session_state('<a href="login.php?logout=true"></a>'), "signed_in")
