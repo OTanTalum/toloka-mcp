@@ -6,7 +6,7 @@ def norm(s):
 
 
 def matches(film, title):
-    year = re.search(r"\b(?:19|20)\d{2}\b", title)
+    year = re.search(r"(?<=[(\[])(?:19|20)\d{2}(?=[)\]])", title) or re.search(r"\b(?:19|20)\d{2}\b", title)
     if not year or year[0] != str(film["year"]):
         return False
     aliases = {norm(film.get(k)) for k in ("title","en","query")} - {""}
@@ -23,7 +23,21 @@ def describe(topic):
     elif re.search(uk,subs):
         voice = "Субтитри UKR"
     quality = next((q for q,rx in [("4K",r"\b(?:2160[pi]?|4k|uhd)\b"),("1080p",r"\b1080p?\b"),("720p",r"\b720p?\b"),("SD",r"\b(?:480p|576p|dvdrip)\b")] if re.search(rx,text)),"—")
-    return dict(topic,audio=voice,quality=quality)
+    def tag(options):
+        return next((label for label, pattern in options if re.search(
+            r"\b(?:" + pattern + r")\b", text)), "")
+
+    source = tag([("BDRemux",r"bd[ .-]?remux|blu[ -]?ray remux"), ("Remux","remux"),
+                  ("BDRip",r"bd[ .-]?rip"), ("Blu-ray",r"blu[ -]?ray"),
+                  ("WEB-DL",r"web[ .-]?dl"), ("WEBRip",r"web[ .-]?rip"),
+                  ("HDTV","hdtv"), ("DVDRip","dvdrip"), ("CAM","camrip|hdcam|cam")])
+    codec = tag([("HEVC",r"[hx][ .-]?265|hevc"), ("AVC",r"[hx][ .-]?264|avc"), ("AV1","av1")])
+    hdr = tag([("Dolby Vision","dolby vision|dovi|dv"), ("HDR10+",r"hdr10(?=\+)"),
+               ("HDR10","hdr10"), ("HDR","hdr"), ("SDR","sdr")])
+    edition = tag([("Director’s Cut",r"director['’]?s cut|режисерська версія"),
+                   ("Extended",r"extended|розширена версія"), ("IMAX","imax"),
+                   ("Theatrical","theatrical|театральна версія")])
+    return dict(topic,audio=voice,quality=quality,source=source,codec=codec,hdr=hdr,edition=edition)
 
 
 def rank(t):
@@ -37,7 +51,7 @@ def group(film,page):
         return page
     hits = [describe(t) for t in page["topics"] if matches(film,t["title"])]
     hits.sort(key=rank,reverse=True)
-    return {**page,"topics":hits[:6],"matches":len(hits),"best":hits[0] if hits else None}
+    return {**page,"topics":hits,"qualities":list(dict.fromkeys(t["quality"] for t in hits)),"matches":len(hits),"best":hits[0] if hits else None}
 
 
 def series_page(page,season):
@@ -55,3 +69,13 @@ def series_page(page,season):
         key=str(a) if a==b else f"{a}–{b}"
         result.setdefault(key,[]).append(describe(topic))
     return {"status":"ok","first_page_only":True,"seasons":{k:sorted(v,key=rank,reverse=True)[:6] for k,v in result.items()}}
+
+
+def variant_label(topic):
+    return " · ".join(x for x in (
+        topic["quality"], topic["source"], topic["codec"], topic["hdr"],
+        topic["edition"], topic["audio"]) if x)
+
+
+def variant_lines(page):
+    return [f'  - {variant_label(t)} · {t.get("url", "")}' for t in page["topics"]]

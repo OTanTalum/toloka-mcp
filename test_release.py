@@ -40,3 +40,33 @@ class Releases(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.touch()
             self.assertEqual(find_codex(),str(path))
+
+
+class MovieSearch(unittest.TestCase):
+    @patch("server.LOCAL", True)
+    @patch("server.local_results")
+    def test_variants(self, search):
+        from server import search_movies, Movie
+        topics = [{"title":f"Фонтан / The Fountain (2006) WEB-DL 1080p Ukr {i}",
+                   "url":f"https://toloka.to/t{i}"} for i in range(1,8)]
+        extra = {"title":"Фонтан (2006) BDRemux 2160p H.265 HDR10+ Ukr Director's Cut",
+                 "url":"https://toloka.to/t8"}
+        search.return_value = [{"status":"ok","topics":topics},
+                               {"status":"ok","topics":[topics[0],extra,dict(extra,title="Фонтан (2013)",url="other")]}]
+        data = search_movies([Movie(title="The Fountain",year=2006,alternate="Фонтан")])
+        search.assert_called_once_with(["The Fountain","Фонтан"])
+        variants = data["films"][0]["variants"]
+        self.assertEqual(len(variants),8)
+        self.assertEqual(variants[0]["quality"],"4K")
+        self.assertIn("BDRemux · HEVC · HDR10+ · Director’s Cut",data["summary"])
+        self.assertEqual(data["summary"].count("https://"),8)
+        self.assertIn("1080p · WEB-DL",data["summary"])
+
+    @patch("server.LOCAL", True)
+    @patch("server.local_results",return_value=[{"status":"login_required"}])
+    def test_interrupted(self, search):
+        from server import search_movies, Movie
+        data = search_movies([Movie(title=t,year=2026) for t in ("Hope","Buddy")])
+        self.assertIn("login_required",data["summary"])
+        self.assertIn("not_checked",data["summary"])
+        self.assertNotIn("Немає точних",data["summary"])
