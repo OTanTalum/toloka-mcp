@@ -25,7 +25,7 @@ footer{border-top:1px solid #363a3d;padding:22px 0;font-size:13px}
 const data=/*DATA*/;
 const get=s=>document.querySelector(s)
 function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
-function link(parent,url,label){if(!/^https:\/\/(?:toloka\.to\/t\d+|utp\.to\/torrents\/\d+|www\.imdb\.com\/title\/tt\d+\/)$/.test(url))return;const a=add(parent,'a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+function link(parent,url,label){if(!/^https:\/\/(?:toloka\.to\/t\d+|mazepa\.to\/topic-[a-zA-Z0-9_-]+-t=\d+\.html|utp\.to\/torrents\/\d+|www\.imdb\.com\/title\/tt\d+\/)$/.test(url))return;const a=add(parent,'a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
 get('h1').textContent=data.name
 function draw(){
  const grid=get('section'), q=get('input').value.trim().toLowerCase(), a=get('#audio').value, k=get('#quality').value

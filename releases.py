@@ -49,7 +49,7 @@ def rank(t):
 def group(film,page):
     if page["status"] != "ok":
         return page
-    hits = [describe(t) for t in page["topics"] if matches(film,t["title"])]
+    hits = [describe(t) for t in page["topics"] if t.get("evidence") != "sitemap_only" and matches(film,t["title"])]
     hits.sort(key=rank,reverse=True)
     return {**page,"topics":hits,"qualities":list(dict.fromkeys(t["quality"] for t in hits)),"matches":len(hits),"best":hits[0] if hits else None}
 

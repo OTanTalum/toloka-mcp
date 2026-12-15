@@ -44,7 +44,8 @@ class Utp(unittest.TestCase):
     @patch("utopia.MARKER")
     @patch("local_search.browse")
     @patch("utopia.browse")
-    def test_combined(self,utp,toloka,marker):
+    @patch("mazepa.browse",return_value=[{"status":"ok","topics":[]}])
+    def test_combined(self,mazepa,utp,toloka,marker):
         def result(url):
             return [{"status":"ok","topics":[dict(title="Hope (2026) 1080p",url=url)]}]
         utp.return_value=result("https://utp.to/torrents/11")
