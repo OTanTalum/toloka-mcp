@@ -94,9 +94,23 @@ class BrowserUtp(unittest.TestCase):
         page.url = "https://utp.to/login"
         self.assertEqual(visit(page,"Hope")["status"],"login_required")
         page.url = "https://example.org/login"
-        self.assertFalse(fill_login(page))
+        self.assertFalse(fill_login(page,"test","dummy"))
         page.url = "https://utp.to/torrents"
         page.title.return_value = "UTP"
         page.locator.return_value.count.return_value = 0
         page.wait_for_function.side_effect = Error("timeout")
         self.assertEqual(visit(page,"Hope")["status"],"filter_unconfirmed")
+
+    def test_terminal_login_no_window(self):
+        import utp_web
+        events = []
+        with TemporaryDirectory() as root, patch("utp_web.MARKER",Path(root)/"mode"), \
+                patch("builtins.input",side_effect=lambda _: events.append("user") or "example"), \
+                patch("utp_web.hidden",side_effect=lambda _: events.append("password") or "dummy"), \
+                patch("utp_web.browser") as browser, patch("utp_web.fill_login",return_value=True), \
+                patch("utp_web.visit",return_value={"status":"ok"}):
+            from unittest.mock import MagicMock
+            browser.side_effect = lambda headless: events.append(headless) or MagicMock()
+            utp_web.credential("login")
+            self.assertEqual(events,["user","password",True,True])
+            self.assertEqual(utp_web.MARKER.read_text(),"browser")

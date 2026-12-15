@@ -83,7 +83,7 @@ def visit(page, term=None):
     return {"status":"ok","first_page_only":True,"topics":rows}
 
 
-def fill_login(page):
+def fill_login(page, login, password):
     if page.url.split("?")[0] != BASE+"/login":
         return False
     form = page.locator('form:has(input[type=password])')
@@ -93,18 +93,13 @@ def fill_login(page):
     user = form.locator('input[name=username], input[name=email]').first
     if not user.count():
         return False
-    login = input("UTP · логін (Enter для ручного входу у вікні): ").strip()
-    if not login:
-        return False
-    password = hidden("UTP · пароль: ")
-    if not password or page.url.split("?")[0] != BASE+"/login":
-        return False
     user.fill(login,timeout=3000)
     remember = form.locator('input[name=remember][type=checkbox]')
     if remember.count() and remember.is_visible():
         remember.check(timeout=3000)
     form.locator("input[type=password]").fill(password,timeout=3000)
-    form.evaluate("f => f.requestSubmit()")
+    with page.expect_navigation(wait_until="domcontentloaded",timeout=20000):
+        form.evaluate("f => f.requestSubmit()")
     return True
 
 
@@ -117,20 +112,30 @@ def credential(action, manual=False):
             print("UTP вимкнено. Cookie окремого профілю очищено.")
             return
         if action == "login":
-            with browser(False) as ctx:
+            fallback = "Для ручного входу виконайте uv run kit.py login utp --browser"
+            if not manual:
+                login = input("UTP · логін: ").strip()
+                if not login:
+                    raise SystemExit("Введіть логін UTP.")
+                password = hidden("UTP · пароль: ")
+                if not password:
+                    raise SystemExit("Порожній пароль. Запит не надіслано.")
+            with browser(not manual) as ctx:
                 page = ctx.new_page()
                 page.goto(BASE+"/login", wait_until="domcontentloaded",timeout=30000)
-                if not manual:
-                    if page.url.startswith(BASE+"/login") and not page.locator("input[type=password]").count():
-                        input("Пройдіть перевірку UTP у Chromium, потім Enter тут. ")
+                if manual:
+                    input("У Chromium завершіть вхід і 2FA, увімкніть «Запам’ятати». Потім Enter тут. ")
+                else:
                     try:
-                        fill_login(page)
+                        if not fill_login(page,login,password):
+                            raise SystemExit("UTP · форму не знайдено або сесія вже активна. "+fallback)
                     except Error:
-                        print("Завершіть вхід вручну.")
-                input("У Chromium завершіть вхід і 2FA, увімкніть «Запам’ятати». Коли побачите профіль, натисніть Enter тут. ")
+                        raise SystemExit("UTP · не вдалося завершити відправлення форми. "+fallback) from None
+                    finally:
+                        del password
                 state = visit(page)["status"]
                 if state != "ok":
-                    raise SystemExit(f"UTP · {state} у відкритому браузері. Сесію не підтверджено.")
+                    raise SystemExit(f"UTP · {state}. Вхід не підтверджено. "+fallback)
         with browser(True) as ctx:
             state = visit(ctx.new_page())["status"]
         if state != "ok":
