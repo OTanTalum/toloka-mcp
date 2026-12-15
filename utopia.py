@@ -90,15 +90,22 @@ def credential(action):
         if action == "login":
             MARKER.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             keyring.set_password(SERVICE,"api",token)
-            MARKER.touch(mode=0o600)
+            MARKER.write_text("api",encoding="ascii")
         print("UTP · доступ до API підтверджено.")
     except (KeyringError, OSError, RuntimeError):
         raise SystemExit("Перевірте доступ до системного сховища ключів.") from None
 
 
+def web_mode():
+    return MARKER.exists() and MARKER.read_text(encoding="ascii") == "browser"
+
+
 def browse(terms):
     if not MARKER.exists():
         return [{"status":"login_required"}]
+    if web_mode():
+        import utp_web
+        return utp_web.browse(terms)
     try:
         token = keyring.get_password(SERVICE,"api")
     except Exception:

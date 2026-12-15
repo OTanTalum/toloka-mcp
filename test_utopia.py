@@ -34,7 +34,7 @@ class Utp(unittest.TestCase):
             store.set_password.assert_not_called()
             request.return_value={"status":"ok"}
             utopia.credential("login")
-            self.assertEqual(utopia.MARKER.read_bytes(),b"")
+            self.assertEqual(utopia.MARKER.read_bytes(),b"api")
             store.set_password.assert_called_once_with(utopia.SERVICE,"api","dummy")
             utopia.credential("logout")
             self.assertFalse(utopia.MARKER.exists())
@@ -66,3 +66,37 @@ class Utp(unittest.TestCase):
         utp.reset_mock()
         server.search("Hope")
         utp.assert_not_called()
+
+
+class BrowserUtp(unittest.TestCase):
+    def test_links(self):
+        from utp_web import topics
+        rows = topics("""<nav><a href="/torrents/8">other</a></nav>
+        <table><tr><td><a href="/torrents/42?private=1">Hope (2026)</a></td>
+        <td>1.5 GiB</td><td class="seeders">0</td></tr></table>
+        <a href="/torrents/42">Hope</a>
+        <a href="https://example.org/torrents/6">offsite</a>
+        <a href="/torrents/42/download">private</a>""")
+        self.assertEqual(rows,[dict(title="Hope (2026)",url="https://utp.to/torrents/42",
+                                    tracker="UTP",size=1610612736,seeders=0)])
+
+    def test_browser_dispatch(self):
+        with TemporaryDirectory() as root, patch("utopia.MARKER",Path(root)/"enabled"):
+            utopia.MARKER.write_text("browser")
+            with patch("utp_web.browse",return_value=[]) as search:
+                utopia.browse(["Hope"])
+                search.assert_called_once_with(["Hope"])
+
+    def test_denied(self):
+        from unittest.mock import MagicMock
+        from utp_web import visit,fill_login,Error
+        page = MagicMock()
+        page.url = "https://utp.to/login"
+        self.assertEqual(visit(page,"Hope")["status"],"login_required")
+        page.url = "https://example.org/login"
+        self.assertFalse(fill_login(page))
+        page.url = "https://utp.to/torrents"
+        page.title.return_value = "UTP"
+        page.locator.return_value.count.return_value = 0
+        page.wait_for_function.side_effect = Error("timeout")
+        self.assertEqual(visit(page,"Hope")["status"],"filter_unconfirmed")

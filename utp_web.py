@@ -1,0 +1,158 @@
+"""UTP browser profile, independent of Toloka and API tokens."""
+import re
+from contextlib import contextmanager
+from threading import Lock
+from time import sleep
+from urllib.parse import urlencode, urlsplit
+
+from bs4 import BeautifulSoup
+from playwright.sync_api import Error, sync_playwright
+
+from utopia import MARKER, hidden
+
+BASE = "https://utp.to"
+PROFILE = MARKER.parent / "utp-chromium"
+SEARCH = 'input#name, input[name="name"], input[wire\\:model\\.live="name"]'
+gate = Lock()
+
+
+@contextmanager
+def browser(headless):
+    PROFILE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with gate, sync_playwright() as pw:
+        ctx = pw.chromium.launch_persistent_context(
+            str(PROFILE), channel="chromium", headless=headless,
+            accept_downloads=False, service_workers="block")
+        try:
+            yield ctx
+        finally:
+            ctx.close()
+
+
+def topics(html):
+    soup = BeautifulSoup(html, "html.parser")
+    result = {}
+    for a in soup.select("a[href]"):
+        match = re.fullmatch(r"(?:https://utp\.to)?/torrents/([1-9]\d{0,11})/?(?:[?#].*)?",a["href"])
+        if not match or a.find_parent(["nav","aside","header","footer"]):
+            continue
+        text = " ".join(a.stripped_strings)[:300]
+        if not text or text.isdigit():
+            continue
+        ident = match[1]
+        if ident in result and len(result[ident]["title"]) >= len(text):
+            continue
+        item = dict(title=text,url=f"{BASE}/torrents/{ident}",tracker="UTP")
+        row = a.find_parent("tr")
+        if row:
+            seeds = row.select_one(".torrent-listings__seeders, .torrent__seeders, td.seeders")
+            if seeds and seeds.get_text(strip=True).isdigit():
+                item["seeders"] = int(seeds.get_text(strip=True))
+            size = re.search(r"(\d+(?:[.,]\d+)?)\s*([KMGT])iB\b", row.get_text(" ",strip=True),re.I)
+            if size:
+                item["size"] = int(float(size[1].replace(",","."))*1024**("KMGT".index(size[2].upper())+1))
+        result[ident] = item
+    return list(result.values())
+
+
+def visit(page, term=None):
+    url = BASE+"/torrents"
+    if term is not None:
+        url += "?"+urlencode({"name":term})
+    response = page.goto(url,wait_until="domcontentloaded",timeout=20000)
+    if not page.url.startswith(BASE+"/"):
+        return {"status":"unexpected_redirect"}
+    if urlsplit(page.url).path.startswith("/login") or page.locator("input[type=password]").count():
+        return {"status":"login_required"}
+    if not response or not response.ok or "just a moment" in page.title().lower():
+        return {"status":"browser_check_required"}
+    field = page.locator(SEARCH).first
+    if not field.count():
+        return {"status":"unexpected_page"}
+    if term is None:
+        return {"status":"ok"}
+    if field.input_value() != term:
+        try:
+            page.wait_for_function("([s,t]) => document.querySelector(s)?.value === t",
+                                   arg=[SEARCH,term], timeout=4000)
+        except Error:
+            return {"status":"filter_unconfirmed"}
+    rows = topics(page.content())
+    if not rows and not re.search(r"no (?:torrents|results|records)|нічого не знайдено|не знайдено торентів|0 результат",page.inner_text("body"),re.I):
+        return {"status":"unexpected_page"}
+    return {"status":"ok","first_page_only":True,"topics":rows}
+
+
+def fill_login(page):
+    if page.url.split("?")[0] != BASE+"/login":
+        return False
+    form = page.locator('form:has(input[type=password])')
+    if form.count()!=1 or not form.evaluate(
+            "f => f.method === 'post' && f.action === 'https://utp.to/login'"):
+        return False
+    user = form.locator('input[name=username], input[name=email]').first
+    if not user.count():
+        return False
+    login = input("UTP · логін (Enter для ручного входу у вікні): ").strip()
+    if not login:
+        return False
+    password = hidden("UTP · пароль: ")
+    if not password or page.url.split("?")[0] != BASE+"/login":
+        return False
+    user.fill(login,timeout=3000)
+    remember = form.locator('input[name=remember][type=checkbox]')
+    if remember.count() and remember.is_visible():
+        remember.check(timeout=3000)
+    form.locator("input[type=password]").fill(password,timeout=3000)
+    form.evaluate("f => f.requestSubmit()")
+    return True
+
+
+def credential(action, manual=False):
+    try:
+        if action == "logout":
+            with browser(True) as ctx:
+                ctx.clear_cookies()
+            MARKER.unlink(missing_ok=True)
+            print("UTP вимкнено. Cookie окремого профілю очищено.")
+            return
+        if action == "login":
+            with browser(False) as ctx:
+                page = ctx.new_page()
+                page.goto(BASE+"/login", wait_until="domcontentloaded",timeout=30000)
+                if not manual:
+                    if page.url.startswith(BASE+"/login") and not page.locator("input[type=password]").count():
+                        input("Пройдіть перевірку UTP у Chromium, потім Enter тут. ")
+                    try:
+                        fill_login(page)
+                    except Error:
+                        print("Завершіть вхід вручну.")
+                input("У Chromium завершіть вхід і 2FA, увімкніть «Запам’ятати». Коли побачите профіль, натисніть Enter тут. ")
+                state = visit(page)["status"]
+                if state != "ok":
+                    raise SystemExit(f"UTP · {state} у відкритому браузері. Сесію не підтверджено.")
+        with browser(True) as ctx:
+            state = visit(ctx.new_page())["status"]
+        if state != "ok":
+            raise SystemExit(f"UTP · {state} після перезапуску. Спробуйте uv run kit.py login utp --browser")
+        if action == "login":
+            MARKER.write_text("browser",encoding="ascii")
+        print("UTP · сесію підтверджено після перезапуску.")
+    except Error:
+        raise SystemExit("UTP · перевірте з’єднання, встановлення Chromium і чи вільний профіль.") from None
+
+
+def browse(terms):
+    results = []
+    try:
+        with browser(True) as ctx:
+            page = ctx.new_page()
+            for term in terms:
+                if results:
+                    sleep(1.25)
+                results.append(visit(page,term))
+                if results[-1]["status"] != "ok":
+                    break
+    except Error:
+        results.append({"status":"browser_error"})
+    return results

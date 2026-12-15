@@ -40,13 +40,26 @@ def main():
     parser.add_argument("action", choices=["setup","login","status","logout","config","codex","start"])
     parser.add_argument("site", nargs="?", choices=["toloka","utp"], default="toloka")
     parser.add_argument("--terminal", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--api", action="store_true")
+    mode.add_argument("--browser", action="store_true")
     args = parser.parse_args()
     action = args.action
     if args.site == "utp":
         if action not in ("login","status","logout"):
             parser.error("UTP підтримує login, status, logout")
-        from utopia import credential
-        credential(action)
+        import utopia
+        if action != "login" and not utopia.MARKER.exists():
+            raise SystemExit("UTP не підключено. Виконайте uv run kit.py login utp")
+        if action != "login" and (args.api or args.browser):
+            parser.error("--api та --browser доступні для login")
+        if action == "login" and utopia.MARKER.exists() and args.api == utopia.web_mode():
+            raise SystemExit("Для зміни способу входу спочатку виконайте uv run kit.py logout utp")
+        if not args.api and (action == "login" or utopia.web_mode()):
+            import utp_web
+            utp_web.credential(action,manual=args.browser)
+        else:
+            utopia.credential(action)
         return
     if action == "config":
         print(json.dumps({"mcpServers":{"toloka":config()}}, indent=2, ensure_ascii=False))
