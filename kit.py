@@ -55,12 +55,16 @@ def main():
     parser = argparse.ArgumentParser(description="Toloka MCP Kit")
     parser.add_argument("action", choices=["search","setup","login","status","logout","config","codex","start"])
     parser.add_argument("site", nargs="?", choices=["toloka","utp"], default="toloka")
-    parser.add_argument("--terminal", action="store_true")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--terminal", action="store_true")
     mode.add_argument("--api", action="store_true")
     mode.add_argument("--browser", action="store_true")
     args = parser.parse_args()
     action = args.action
+    if args.api and (args.site != "utp" or action != "login"):
+        parser.error("--api доступний для login utp")
+    if (args.terminal or args.browser) and action not in ("login","setup"):
+        parser.error("--terminal та --browser доступні для login і setup")
     if args.site == "utp":
         if action not in ("login","status","logout"):
             parser.error("UTP підтримує login, status, logout")
@@ -90,7 +94,8 @@ def main():
         subprocess.run([sys.executable,"-m","playwright","install","chromium"],check=True)
     before = None
     if action in ("login","setup","logout"):
-        before = browse([], login=action!="logout", logout=action=="logout", terminal=args.terminal)
+        terminal = action != "logout" and (args.terminal or (sys.platform == "win32" and not args.browser))
+        before = browse([], login=action!="logout", logout=action=="logout", terminal=terminal)
     # Reopen the profile to test persistence, without reading cookies.
     state = browse(["Кобзар"])[0]["status"]
     if state == "ok":
@@ -104,7 +109,7 @@ def main():
             raise SystemExit("Вхід підтверджено, але після перезапуску Толока просить увійти знову. Перевірте «Запам’ятати».")
         print("Активної сесії немає.")
         if action != "logout":
-            raise SystemExit("Виконайте uv run kit.py login та виберіть «Запам’ятати».")
+            raise SystemExit("Перевірте логін і пароль. Для ручного входу виконайте uv run kit.py login toloka --browser.")
     else:
         raise SystemExit(f"Не вдалося перевірити сесію ({state}).")
 

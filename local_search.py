@@ -65,19 +65,28 @@ def browse(terms, login=False, logout=False, terminal=False):
                     if (not page.url.startswith(BASE) or form.count() != 1 or
                             urljoin(page.url, form.get_attribute("action") or "") != BASE+"login.php" or
                             (form.get_attribute("method") or "").lower() != "post"):
-                        raise SystemExit("Форма недоступна. Спробуйте uv run kit.py login")
+                        if page.url.startswith(BASE) and session_state(page.content()) == "signed_in":
+                            return "signed_in"
+                        raise SystemExit("Форма недоступна. Спробуйте uv run kit.py login toloka --browser")
                     page.route("**/*", lambda route: route.continue_()
                                if route.request.url.startswith(BASE) else route.abort())
-                    form.locator('[name=username]').fill(input("Логін Толоки: ").strip())
+                    username = input("Логін Толоки: ").strip()
+                    if not username:
+                        raise SystemExit("Введіть логін Толоки.")
+                    password = hidden("Пароль Толоки: ")
+                    if not password:
+                        raise SystemExit("Порожній пароль. Запит не надіслано.")
+                    form.locator('[name=username]').fill(username)
                     form.locator('[name=autologin]').check()
-                    form.locator('[name=password]').fill(hidden("Пароль Толоки: "))
+                    form.locator('[name=password]').fill(password)
+                    del password
                     form.locator('[name=login]').click()
                 else:
                     input("Увійдіть на Толоці. Для наступних запусків виберіть «Запам’ятати». Потім Enter тут. ")
                 check = ctx.new_page()
                 check.goto(BASE+"tracker.php?"+urlencode({"nm":"Кобзар"}), wait_until="domcontentloaded")
                 state = session_state(check.content())
-                print(f"Стан у відкритому браузері: {state}")
+                print(f"Стан сесії Толоки: {state}")
                 return state
             page.route("**/*", lambda route: route.continue_() if
                        route.request.resource_type == "document" and

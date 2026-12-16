@@ -16,11 +16,16 @@ uv run --frozen python -m playwright install chromium
 if errorlevel 1 goto fail
 uv run --frozen python kit.py status
 if errorlevel 1 (
-  uv run --frozen python kit.py login
+  uv run --frozen python kit.py login toloka --terminal
   if errorlevel 1 goto fail
 )
-choice /M "Connect UTP.to via browser login"
-if not errorlevel 2 uv run --frozen python kit.py login utp
+choice /C YN /M "Connect UTP.to in the console"
+if errorlevel 2 goto register
+uv run --frozen python kit.py status utp
+if not errorlevel 1 goto register
+uv run --frozen python kit.py login utp --terminal
+if errorlevel 1 echo UTP setup incomplete. Try uv run kit.py login utp --browser for manual verification.
+:register
 choice /M "Register or update toloka in Codex CLI"
 if errorlevel 2 goto other
 uv run --frozen python kit.py codex
