@@ -31,3 +31,24 @@ class Installer(unittest.TestCase):
             self.assertEqual(cli.setup(),0)
             login.assert_not_called()
         process.assert_called_once()
+
+    @patch("importlib.metadata.distribution")
+    def test_uvx_registry(self,dist):
+        import kit
+        dist.return_value.read_text.return_value=None
+        dist.return_value.version="1.0.0"
+        self.assertEqual(kit.uvx_config("uvx"),dict(command="uvx",args=["toloka-mcp@1.0.0","serve"]))
+
+    @patch("importlib.metadata.distribution")
+    def test_uvx_wheel(self,dist):
+        import kit,json
+        with TemporaryDirectory() as tmp,patch.object(Path,"home",return_value=Path(tmp)):
+            wheel = Path(tmp)/"від користувача"/"example.whl"
+            wheel.parent.mkdir()
+            wheel.write_bytes(b"wheel")
+            dist.return_value.read_text.return_value=json.dumps({"url":wheel.as_uri()})
+            cfg=kit.uvx_config("uvx")
+            wheel.unlink()
+            copied=next((Path(tmp)/".toloka-mcp"/"packages").glob("*/*.whl"))
+            self.assertEqual(copied.read_bytes(),b"wheel")
+            self.assertEqual(cfg["args"],["--from",copied.as_uri(),"toloka-mcp","serve"])

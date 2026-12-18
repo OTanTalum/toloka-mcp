@@ -2,23 +2,19 @@
 
 Локальний MCP-сервер для пошуку на [Толоці](https://toloka.to/). Кожен запускає власний процес на комп’ютері та входить у власний акаунт через окремий Chromium. Потрібен клієнт із підтримкою **stdio**, наприклад Codex CLI, Cursor або Claude Desktop. Вебверсія ChatGPT напряму не підключається до локального stdio.
 
-## Встановлення або оновлення однією командою
+## Запуск з Python та uvx
 
-Закрийте локальний Codex. Запустіть одну команду для своєї ОС у звичайному терміналі. Вона завантажує й виконує інсталятор з цього репозиторію. Перед запуском можна переглянути [install.ps1](install.ps1) або [install.sh](install.sh).
+Потрібен Python 3.11+ або uv, який може встановити Python автоматично. Якщо uv відсутній, встановіть його через `python -m pip install --user uv` (Windows · `py -m pip install --user uv`) і відкрийте новий термінал.
 
-**Windows PowerShell**
-
-```powershell
-Invoke-Expression (Invoke-RestMethod 'https://raw.githubusercontent.com/OTanTalum/toloka-mcp/main/install.ps1')
-```
-
-**macOS та Linux**
+З локального wheel у папці завантажень без клонування проєкту
 
 ```sh
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/OTanTalum/toloka-mcp/main/install.sh)"
+uvx --from ./toloka_mcp-1.0.0-py3-none-any.whl toloka-mcp setup
 ```
 
-Інсталятор за потреби встановлює uv через WinGet або офіційний скрипт Astral. Далі uv встановлює Python 3.12 за потреби та пакет із зафіксованого архіву GitHub із перевіркою SHA-256. Пакет працює без розпакування проєкту вручну. Він не потребує публікації в PyPI. Майстер пропонує зареєструвати сервер toloka, що замінює шлях попередньої реєстрації. Збережені профілі залишаються у ~/.toloka-mcp. Авторизація в Codex окрема. Після встановлення відкрийте новий термінал, щоб оновився PATH.
+Для постійного встановлення через Python виконайте `python -m pip install ./toloka_mcp-1.0.0-py3-none-any.whl` у своєму віртуальному середовищі. Далі `python -m toloka_mcp setup`.
+
+Після публікації в PyPI стане доступна коротка команда `uvx toloka-mcp setup`. Для меню використовуйте `uvx toloka-mcp`. При запуску з wheel через uvx майстер зберігає копію в ~/.toloka-mcp/packages для наступних запусків MCP. Реєстрація Codex прив’язана до версії пакета. Після оновлення повторіть setup.
 
 ## Швидкий старт · пакет 1.0
 
@@ -40,7 +36,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/OTanTalum/toloka-mcp/main/
 
 Якщо вибрано встановлення скілів, майстер копіює їх у ~/.agents/skills. Наявні сторонні скіли й змінені користувачем файли пропускаються. Видалення пакета через `uv tool uninstall toloka-mcp` залишає профілі, скіли та запис Codex. Для відключення запису виконайте `codex mcp remove toloka`.
 
-Для розробників · `uv build` створює wheel і sdist у dist. Перевірка локальної збірки · `uv tool install dist/toloka_mcp-1.0.0-py3-none-any.whl`. Для постійної реєстрації MCP використовуйте встановлений пакет, оскільки тимчасове середовище uvx може зникнути після очищення кешу.
+Для розробників · `uv build` створює wheel і sdist у dist. Перевірка локальної збірки · `uv tool install dist/toloka_mcp-1.0.0-py3-none-any.whl`.
 
 ## Окремий вхід із Codex
 

@@ -13,8 +13,34 @@ from auth_status import explain
 ROOT = Path(__file__).resolve().parent
 
 
+def uvx_config(uvx):
+    """Register a durable launch command instead of a disposable uvx interpreter."""
+    from importlib.metadata import distribution
+    from urllib.parse import urlsplit
+    from urllib.request import url2pathname
+    import hashlib
+    dist = distribution("toloka-mcp")
+    direct = dist.read_text("direct_url.json")
+    if not direct:
+        return {"command":uvx,"args":[f"toloka-mcp@{dist.version}","serve"]}
+    source = urlsplit(json.loads(direct)["url"])
+    if source.scheme!="file" or source.netloc or not source.path.endswith(".whl"):
+        raise SystemExit("Для реєстрації через uvx використайте локальний wheel або пакет PyPI.")
+    wheel = Path(url2pathname(source.path))
+    content = wheel.read_bytes()
+    folder = Path.home()/".toloka-mcp"/"packages"/hashlib.sha256(content).hexdigest()
+    folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+    target = folder/wheel.name
+    if not target.exists() or target.read_bytes()!=content:
+        target.write_bytes(content)
+    return {"command":uvx,"args":["--from",target.as_uri(),"toloka-mcp","serve"]}
+
+
 def config():
     if not (ROOT/"pyproject.toml").exists():
+        uvx = shutil.which("uvx")
+        if uvx and any(p.startswith("archive-v") for p in Path(sys.prefix).parts):
+            return uvx_config(uvx)
         return {"command":sys.executable,"args":[str(ROOT/"server.py")]}
     uv = shutil.which("uv")
     if not uv:
