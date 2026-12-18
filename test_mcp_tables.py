@@ -32,7 +32,7 @@ class MCPTableTests(unittest.IsolatedAsyncioTestCase):
             "get_latest":{}, "get_categories":{},
             "tracker_search_link":{"query":"Hope | test"},
         }
-        self.assertEqual(set(tools),set(cases))
+        self.assertEqual(set(tools),set(cases) | {"auth_toloka","auth_utp"})
         topic = dict(title="Hope (2026) 1080p",url="https://toloka.to/t11")
         with patch("server.LOCAL",True), patch("server.read") as read, \
                 patch("server.local_results") as pages, patch("server.films") as films, \

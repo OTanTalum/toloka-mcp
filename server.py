@@ -306,5 +306,40 @@ def export_catalog(name: Person, role: Literal["director","actor"]="director",
     return data
 
 
+AuthAction = Literal["status","login"]
+AuthMode = Literal["terminal","browser"]
+
+
+class AuthResult(BaseModel):
+    service: str
+    status: str
+    message: str
+
+
+def service_access(site,action,mode):
+    if not LOCAL:
+        data = {"service":site,"status":"local_only","message":"Авторизація доступна лише у локальному MCP."}
+    else:
+        from service_auth import authenticate
+        data = authenticate(site,action,mode)
+    return CallToolResult(content=[TextContent(type="text",text=data["message"])],structuredContent=data)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=False))
+def auth_toloka(action: AuthAction="status", mode: AuthMode="terminal") -> Annotated[CallToolResult, AuthResult]:
+    """Лише Толока. status перевіряє сесію. За явним запитом користувача login запускає
+    локальний вхід. Для CAPTCHA вибери browser. Не проси пароль у чаті. pending вимагає
+    завершення входу користувачем, потім перевір status."""
+    return service_access("toloka",action,mode)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=False))
+def auth_utp(action: AuthAction="status", mode: AuthMode="terminal") -> Annotated[CallToolResult, AuthResult]:
+    """Лише Утопія (UTP.to). status перевіряє сесію або API. За явним запитом login
+    запускає локальний вхід. Для CAPTCHA чи 2FA вибери browser. Не проси секрети у чаті.
+    Після завершення входу користувачем перевір status."""
+    return service_access("utp",action,mode)
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
