@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from local_search import browse
+from auth_status import explain
 
 ROOT = Path(__file__).resolve().parent
 
@@ -35,6 +36,39 @@ def find_codex():
     raise SystemExit("Codex CLI не знайдено. Виконайте winget install --id OpenAI.Codex -e")
 
 
+def check_both(login=False,manual=False):
+    import utopia
+    import utp_web
+    failures = []
+    for site in ("toloka","utp"):
+        try:
+            if site == "toloka":
+                state = browse([],probe=True)[0]["status"]
+                if login and state=="login_required":
+                    before = browse([],login=True,terminal=not manual)
+                    state = browse([],probe=True)[0]["status"]
+                    if state=="login_required" and before=="signed_in":
+                        state = "session_lost"
+                if state!="ok":
+                    raise SystemExit(explain(site,state))
+                print(explain(site,state))
+            elif utopia.MARKER.exists() and not utopia.web_mode():
+                utopia.credential("status")
+            else:
+                state = utp_web.probe() if utopia.MARKER.exists() else "not_configured"
+                if state=="ok":
+                    print(explain(site,state))
+                    continue
+                if not login or state not in ("login_required","not_configured"):
+                    raise SystemExit(explain(site,state))
+                utp_web.credential("login",manual=manual)
+        except SystemExit as exc:
+            print(str(exc))
+            failures.append(site)
+    if failures:
+        raise SystemExit(1)
+
+
 def main():
     if sys.argv[1:2] == ["search"]:
         import logging
@@ -53,8 +87,8 @@ def main():
         display(data)
         return
     parser = argparse.ArgumentParser(description="Toloka MCP Kit")
-    parser.add_argument("action", choices=["search","setup","login","status","logout","config","codex","start"])
-    parser.add_argument("site", nargs="?", choices=["toloka","utp"], default="toloka")
+    parser.add_argument("action", choices=["doctor","search","setup","login","status","logout","config","codex","start"])
+    parser.add_argument("site", nargs="?", choices=["toloka","utp","both"], default="toloka")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--terminal", action="store_true")
     mode.add_argument("--api", action="store_true")
@@ -65,6 +99,10 @@ def main():
         parser.error("--api доступний для login utp")
     if (args.terminal or args.browser) and action not in ("login","setup"):
         parser.error("--terminal та --browser доступні для login і setup")
+    if action=="doctor" or args.site=="both":
+        if action not in ("doctor","status","login"):
+            parser.error("Для обох трекерів виберіть login або status")
+        return check_both(action=="login",args.browser)
     if args.site == "utp":
         if action not in ("login","status","logout"):
             parser.error("UTP підтримує login, status, logout")
@@ -97,7 +135,7 @@ def main():
         terminal = action != "logout" and (args.terminal or (sys.platform == "win32" and not args.browser))
         before = browse([], login=action!="logout", logout=action=="logout", terminal=terminal)
     # Reopen the profile to test persistence, without reading cookies.
-    state = browse(["Кобзар"])[0]["status"]
+    state = browse([],probe=True)[0]["status"]
     if state == "ok":
         print("Сесію підтверджено після перезапуску браузера.")
         if action == "logout":
@@ -105,13 +143,15 @@ def main():
         if action == "setup":
             print("Для Codex CLI виконайте uv run kit.py codex. Для інших клієнтів — uv run kit.py config.")
     elif state == "login_required":
+        if action=="status":
+            raise SystemExit(explain("toloka",state))
         if before == "signed_in":
             raise SystemExit("Вхід підтверджено, але після перезапуску Толока просить увійти знову. Перевірте «Запам’ятати».")
         print("Активної сесії немає.")
         if action != "logout":
             raise SystemExit("Перевірте логін і пароль. Для ручного входу виконайте uv run kit.py login toloka --browser.")
     else:
-        raise SystemExit(f"Не вдалося перевірити сесію ({state}).")
+        raise SystemExit(explain("toloka",state))
 
 
 if __name__ == "__main__":

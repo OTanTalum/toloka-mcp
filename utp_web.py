@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import Error, sync_playwright
 
 from utopia import MARKER, hidden
+from auth_status import blocked, browser_error, explain
 
 BASE = "https://utp.to"
 PROFILE = MARKER.parent / "utp-chromium"
@@ -64,10 +65,10 @@ def visit(page, term=None):
     response = page.goto(url,wait_until="domcontentloaded",timeout=20000)
     if not page.url.startswith(BASE+"/"):
         return {"status":"unexpected_redirect"}
+    if issue := blocked(response,page):
+        return {"status":issue}
     if urlsplit(page.url).path.startswith("/login") or page.locator("input[type=password]").count():
         return {"status":"login_required"}
-    if not response or not response.ok or "just a moment" in page.title().lower():
-        return {"status":"browser_check_required"}
     field = page.locator(SEARCH).first
     if not field.count():
         return {"status":"unexpected_page"}
@@ -105,6 +106,14 @@ def fill_login(page, login, password):
     return True
 
 
+def probe():
+    try:
+        with browser(True) as ctx:
+            return visit(ctx.new_page())["status"]
+    except Error as exc:
+        return browser_error(exc)
+
+
 def credential(action, manual=False):
     try:
         if action == "logout":
@@ -124,13 +133,16 @@ def credential(action, manual=False):
                     raise SystemExit("Порожній пароль. Запит не надіслано.")
             with browser(not manual) as ctx:
                 page = ctx.new_page()
-                page.goto(BASE+"/login", wait_until="domcontentloaded",timeout=30000)
+                response = page.goto(BASE+"/login", wait_until="domcontentloaded",timeout=30000)
+                if not manual and (issue := blocked(response,page)):
+                    raise SystemExit(explain("utp",issue))
                 if manual:
                     input("У Chromium завершіть вхід і 2FA, увімкніть «Запам’ятати». Потім Enter тут. ")
                 else:
                     try:
                         if not fill_login(page,login,password):
-                            raise SystemExit("UTP · форму не знайдено або сесія вже активна. "+fallback)
+                            if visit(page)["status"] != "ok":
+                                raise SystemExit("UTP · форму не знайдено. "+fallback)
                     except Error:
                         raise SystemExit("UTP · не вдалося завершити відправлення форми. "+fallback) from None
                     finally:
@@ -138,15 +150,14 @@ def credential(action, manual=False):
                 state = visit(page)["status"]
                 if state != "ok":
                     raise SystemExit(f"UTP · {state}. Вхід не підтверджено. "+fallback)
-        with browser(True) as ctx:
-            state = visit(ctx.new_page())["status"]
+        state = probe()
         if state != "ok":
-            raise SystemExit(f"UTP · {state} після перезапуску. Спробуйте uv run kit.py login utp --browser")
+            raise SystemExit(explain("utp","session_lost" if action=="login" and state=="login_required" else state))
         if action == "login":
             MARKER.write_text("browser",encoding="ascii")
         print("UTP · сесію підтверджено після перезапуску.")
-    except Error:
-        raise SystemExit("UTP · перевірте з’єднання, встановлення Chromium і чи вільний профіль.") from None
+    except Error as exc:
+        raise SystemExit(explain("utp",browser_error(exc))) from None
 
 
 def browse(terms):
@@ -160,6 +171,6 @@ def browse(terms):
                 results.append(visit(page,term))
                 if results[-1]["status"] != "ok":
                     break
-    except Error:
-        results.append({"status":"browser_error"})
+    except Error as exc:
+        results.append({"status":browser_error(exc)})
     return results

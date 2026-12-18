@@ -1,5 +1,6 @@
 """Guest search over Mazepa's published sitemap and public topic titles."""
 from pathlib import Path
+from public_cache import PublicCache
 import re
 from tempfile import NamedTemporaryFile
 from threading import Lock
@@ -14,6 +15,7 @@ CACHE = Path.home()/".toloka-mcp"/"mazepa-index.txt"
 TOPIC = re.compile(r"https://mazepa\.to/topic-([a-zA-Z0-9_-]+)-t=([1-9]\d{0,10})\.html")
 MAP = re.compile(r"https://mazepa\.to/sitemap/sitemap_dynamic(?:_\d+)?\.xml")
 LOCK = Lock()
+TITLES = PublicCache(512, 900)
 UA = str.maketrans(dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
     "a b v g g d e je zh z y i ji j k l m n o p r s t u f h c ch sh shch _ ju ja".split())))
 
@@ -90,16 +92,23 @@ def browse(terms):
             candidates.append(matches)
         # Share a bounded title lookup budget fairly between films.
         checked = {}
+        for group in candidates:
+            for url in group[:50]:
+                cached = TITLES.get(url)
+                if cached is not None:
+                    checked[url] = cached
+        requests = 0
         stop = False
         for pos in range(50):
             for group in candidates:
                 if len(group)<=pos or group[pos] in checked:
                     continue
-                if checked:
+                if requests:
                     sleep(0.6)
+                requests += 1
                 url = group[pos]
                 try:
-                    checked[url] = title(client,url)
+                    checked[url] = TITLES.put(url,title(client,url))
                 except httpx.HTTPStatusError as exc:
                     stop = exc.response.status_code in (403,429) or exc.response.status_code >= 500
                     checked[url] = None
@@ -108,9 +117,9 @@ def browse(terms):
                     checked[url] = None
                 except ValueError:
                     checked[url] = None
-                if stop or len(checked)>=18:
+                if stop or requests >= 18:
                     break
-            if stop or len(checked)>=18:
+            if stop or requests >= 18:
                 break
         pages = []
         for term,group in zip(terms,candidates):

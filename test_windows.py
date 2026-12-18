@@ -13,7 +13,7 @@ class WindowsLogin(unittest.TestCase):
     def test_defaults(self):
         for arguments in (["setup"], ["login"], ["login","toloka"]):
             self.assertEqual(self.run_command(*arguments), [
-                call([], login=True, logout=False, terminal=True), call(["Кобзар"])])
+                call([], login=True, logout=False, terminal=True), call([],probe=True)])
 
     def test_manual_and_mac(self):
         self.assertFalse(self.run_command("login","toloka","--browser")[0].kwargs["terminal"])

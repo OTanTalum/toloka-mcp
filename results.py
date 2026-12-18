@@ -5,6 +5,9 @@ from urllib.parse import quote
 
 import httpx
 from releases import describe, norm
+from public_cache import PublicCache
+
+SCORES = PublicCache(512, 3600)
 
 HEADERS = ("Трекер", "Назва", "Рік", "Якість", "Розмір, ГБ", "IMDb", "Посилання")
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
@@ -27,6 +30,9 @@ def metadata(node):
 
 
 def lookup(key):
+    cached = SCORES.get(key)
+    if cached is not None:
+        return cached
     ident,name,year,kind = key
     try:
         if not ident:
@@ -39,9 +45,16 @@ def lookup(key):
             ident = ids.pop()
         if not re.fullmatch(r"tt\d{6,10}",ident or ""):
             return None
+        canonical = (ident,"","",kind)
+        cached = SCORES.get(canonical)
+        if cached is not None:
+            return SCORES.put(key,cached)
         url = f"https://v3-cinemeta.strem.io/meta/{kind}/{ident}.json"
         value = float(httpx.get(url,timeout=3).raise_for_status().json()["meta"]["imdbRating"])
-        return value if 0<value<=10 else None
+        if 0 < value <= 10:
+            SCORES.put(canonical,value)
+            return SCORES.put(key,value)
+        return None
     except (httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
         return None
 

@@ -10,12 +10,8 @@ import httpx
 
 
 def rating(ident):
-    try:
-        response=httpx.get(f"https://v3-cinemeta.strem.io/meta/movie/{ident}.json",timeout=4)
-        value=float(response.raise_for_status().json()["meta"]["imdbRating"])
-        return value if 0<value<=10 else None
-    except (httpx.HTTPError,ValueError,KeyError,TypeError):
-        return None
+    from results import lookup
+    return lookup((ident,"","","movie"))
 
 
 def enrich(rows):

@@ -6,7 +6,8 @@ from time import sleep
 from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Error
+from auth_status import blocked, browser_error, explain
 
 BASE = "https://toloka.to/"
 PROFILE = Path.home() / ".toloka-mcp" / "chromium"
@@ -15,8 +16,10 @@ gate = Lock()
 
 def session_state(html):
     soup = BeautifulSoup(html, "html.parser")
-    if any(re.search("Вихід|Вийти", a.get_text()+a.get("title",""), re.I)
-               or "login.php?logout=true" in a["href"] for a in soup.select("a[href]")):
+    if soup.select_one("input[type=password]"):
+        return "login_required"
+    if any(re.search(r"^(?:Вихід|Вийти|Logout|Log out)(?:$|\s*\[)", a.get_text(strip=True) or a.get("title",""), re.I)
+           or re.search(r"login\.php\?.*\blogout=true",a["href"]) for a in soup.select("a[href]")):
         return "signed_in"
     if soup.select_one('input[type=password], a[href*="login.php"]:not([href*="logout"])'):
         return "login_required"
@@ -43,7 +46,24 @@ def parse(html):
     return {"status":"ok", "first_page_only":True, "topics":list(topics.values())}
 
 
-def browse(terms, login=False, logout=False, terminal=False):
+def check_session(page):
+    response = page.goto(BASE+"tracker.php",wait_until="domcontentloaded",timeout=15000)
+    if not page.url.startswith(BASE):
+        return "unexpected_redirect"
+    return blocked(response,page) or session_state(page.content())
+
+
+def browse(terms, login=False, logout=False, terminal=False, probe=False):
+    try:
+        return _browse(terms,login,logout,terminal,probe)
+    except Error as exc:
+        code = browser_error(exc)
+        if login or logout:
+            raise SystemExit(explain("toloka",code)) from None
+        return [{"status":code}]
+
+
+def _browse(terms,login,logout,terminal,probe):
     with gate, sync_playwright() as pw:
         if not (login or logout) and not PROFILE.exists():
             return [{"status":"login_required","message":"Виконайте uv run kit.py login"}]
@@ -52,12 +72,17 @@ def browse(terms, login=False, logout=False, terminal=False):
                                                     accept_downloads=False, service_workers="block")
         try:
             page = ctx.new_page()
+            if probe:
+                state = check_session(page)
+                return [{"status":"ok" if state=="signed_in" else state}]
             if logout:
                 page.goto(BASE, wait_until="domcontentloaded")
                 input("Натисніть «Вихід» на Толоці, потім Enter у терміналі. ")
                 return
             if login:
-                page.goto(BASE+"login.php", wait_until="domcontentloaded")
+                response = page.goto(BASE+"login.php", wait_until="domcontentloaded")
+                if terminal and (problem := blocked(response,page)):
+                    raise SystemExit(explain("toloka",problem))
                 if terminal:
                     from utopia import hidden
                     from urllib.parse import urljoin
@@ -83,14 +108,12 @@ def browse(terms, login=False, logout=False, terminal=False):
                     form.locator('[name=login]').click()
                 else:
                     input("Увійдіть на Толоці. Для наступних запусків виберіть «Запам’ятати». Потім Enter тут. ")
-                check = ctx.new_page()
-                check.goto(BASE+"tracker.php?"+urlencode({"nm":"Кобзар"}), wait_until="domcontentloaded")
-                state = session_state(check.content())
+                state = check_session(ctx.new_page())
                 print(f"Стан сесії Толоки: {state}")
                 return state
             page.route("**/*", lambda route: route.continue_() if
                        route.request.resource_type == "document" and
-                       route.request.url.startswith(BASE+"tracker.php?") else route.abort())
+                       route.request.url.startswith((BASE+"tracker.php?",BASE+"login.php")) else route.abort())
             results = []
             for term in terms:
                 if results:
@@ -98,9 +121,10 @@ def browse(terms, login=False, logout=False, terminal=False):
                 try:
                     response = page.goto(BASE+"tracker.php?"+urlencode({"nm":term}),
                                          wait_until="domcontentloaded", timeout=10000)
-                    row = parse(page.content()) if response and response.ok else {"status":"http_error"}
-                except Exception:
-                    row = {"status":"navigation_failed", "message":"Перевірте з’єднання та вхід"}
+                    issue = blocked(response,page)
+                    row = {"status":issue} if issue else parse(page.content())
+                except Error as exc:
+                    row = {"status":browser_error(exc)}
                 results.append(row)
                 if row["status"] != "ok":
                     break
