@@ -1,6 +1,8 @@
 [project]
 name = "toloka-mcp"
-version = "0.4.0"
+version = "1.0.0"
+description = "Local Ukrainian movie search and MCP server for Toloka, Mazepa and UTP"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4>=4.15.0",
@@ -10,4 +12,40 @@ dependencies = [
     "mcp>=1.26,<2",
     "playwright>=1.66.0",
     "rich>=13",
+    "questionary>=2.1,<3",
 ]
+
+[project.urls]
+Repository = "https://github.com/OTanTalum/toloka-mcp"
+
+[project.scripts]
+toloka = "toloka_mcp.cli:main"
+toloka-mcp = "toloka_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["toloka_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"auth_status.py" = "toloka_mcp/app/auth_status.py"
+"catalog.py" = "toloka_mcp/app/catalog.py"
+"gallery.html" = "toloka_mcp/app/gallery.html"
+"gallery.py" = "toloka_mcp/app/gallery.py"
+"kit.py" = "toloka_mcp/app/kit.py"
+"local_search.py" = "toloka_mcp/app/local_search.py"
+"mazepa.py" = "toloka_mcp/app/mazepa.py"
+"public_cache.py" = "toloka_mcp/app/public_cache.py"
+"releases.py" = "toloka_mcp/app/releases.py"
+"results.py" = "toloka_mcp/app/results.py"
+"server.py" = "toloka_mcp/app/server.py"
+"service_auth.py" = "toloka_mcp/app/service_auth.py"
+"smoke.py" = "toloka_mcp/app/smoke.py"
+"utopia.py" = "toloka_mcp/app/utopia.py"
+"utp_web.py" = "toloka_mcp/app/utp_web.py"
+".agents/skills" = "toloka_mcp/app/.agents/skills"
+
+[tool.hatch.build.targets.sdist]
+include = ["/*.py", "/gallery.html", "/toloka_mcp", "/.agents/skills", "/README.md", "/pyproject.toml"]

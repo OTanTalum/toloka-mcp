@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent
 
 
 def config():
+    if not (ROOT/"pyproject.toml").exists():
+        return {"command":sys.executable,"args":[str(ROOT/"server.py")]}
     uv = shutil.which("uv")
     if not uv:
         raise SystemExit("Встановіть uv і повторіть команду.")
