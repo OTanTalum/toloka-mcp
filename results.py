@@ -112,15 +112,30 @@ def finish(data,pairs,notes=()):
     keys = list(dict.fromkeys(r["_key"] for r in rows if r["_key"] and not r["imdb_rating"]))[:12]
     with ThreadPoolExecutor(max_workers=5) as pool:
         scores = dict(zip(keys,pool.map(lookup,keys)))
-    lines = ["| "+" | ".join(HEADERS)+" |","|---|---|---:|---|---:|---:|---|"]
     for r in rows:
         key = r.pop("_key")
         r["imdb_rating"] = r["imdb_rating"] or scores.get(key)
+    return render(data,rows,notes)
+
+
+def navigation(data,items,kind):
+    rows = [dict(tracker="Toloka",title=f"{kind} · {clean(t['title'])}",year="",quality="",
+                 size_gb=None,imdb_rating=None,url=t["url"]) for t in items]
+    return render(data,rows)
+
+
+def render(data,rows,notes=()):
+    lines = ["| "+" | ".join(HEADERS)+" |","|---|---|---:|---|---:|---:|---|"]
+    for r in rows:
         values = [re.sub(r"([\\|*_\x60\[\]<>])",r"\\\1",v) for v in cells(r)]
         if r["url"]:
             values[-1] = f'[Відкрити]({r["url"]})'
         lines.append("| "+" | ".join(values)+" |")
     messages = list(dict.fromkeys(clean(n) for n in notes if n))
+    if data.get("next_offset") is not None:
+        messages.append(f'Продовження · offset={data["next_offset"]}')
+    if data.get("catalog",{}).get("path"):
+        messages.append("Каталог · "+clean(data["catalog"]["path"]))
     if not rows:
         messages.insert(0,"Немає результатів для показу.")
     if messages:
