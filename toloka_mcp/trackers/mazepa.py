@@ -1,6 +1,6 @@
 """Guest search over Mazepa's published sitemap and public topic titles."""
 from pathlib import Path
-from public_cache import PublicCache
+from toloka_mcp.search.public_cache import PublicCache
 import re
 from tempfile import NamedTemporaryFile
 from threading import Lock
@@ -58,7 +58,7 @@ def index(client):
 def title(client,url):
     res = client.get(url)
     res.raise_for_status()
-    from results import metadata
+    from toloka_mcp.presentation.results import metadata
     soup = BeautifulSoup(res.content,"html.parser")
     tag = soup.title
     text = tag.get_text(strip=True) if tag else ""

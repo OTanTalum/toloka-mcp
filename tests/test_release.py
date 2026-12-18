@@ -1,9 +1,9 @@
 import unittest
-from releases import describe, group, series_page
+from toloka_mcp.search.releases import describe, group, series_page
 from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import gallery
+from toloka_mcp.presentation import gallery
 from kit import find_codex
 
 
@@ -30,7 +30,7 @@ class Releases(unittest.TestCase):
         self.assertEqual(list(series_page(page,4)["seasons"]),["3–5"])
 
     def test_export(self):
-        with TemporaryDirectory() as tmp,patch("gallery.Path.home",return_value=Path(tmp)):
+        with TemporaryDirectory() as tmp,patch("toloka_mcp.presentation.gallery.Path.home",return_value=Path(tmp)):
             path=gallery.export("</script><img>",[],False)["path"]
             self.assertNotIn("</script><img>",Path(path).read_text(encoding="utf8"))
 
@@ -43,7 +43,7 @@ class Releases(unittest.TestCase):
 
 
 class MovieSearch(unittest.TestCase):
-    @patch("results.lookup",new=lambda key: None)
+    @patch("toloka_mcp.presentation.results.lookup",new=lambda key: None)
     @patch("server.LOCAL", True)
     @patch("server.local_results")
     def test_variants(self, search):
@@ -63,7 +63,7 @@ class MovieSearch(unittest.TestCase):
         self.assertEqual(data["summary"].count("https://"),8)
         self.assertIn("1080p · WEB-DL",data["summary"])
 
-    @patch("results.lookup",new=lambda key: None)
+    @patch("toloka_mcp.presentation.results.lookup",new=lambda key: None)
     @patch("server.LOCAL", True)
     @patch("server.local_results",return_value=[{"status":"login_required"}])
     def test_interrupted(self, search):

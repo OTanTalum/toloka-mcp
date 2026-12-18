@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from bs4 import BeautifulSoup
-from results import finish,metadata,HEADERS
+from toloka_mcp.presentation.results import finish,metadata,HEADERS
 import server
 
 
@@ -10,7 +10,7 @@ class Tables(unittest.TestCase):
         html = '<tr><td>1,5 GiB</td><td><a href="https://www.imdb.com/title/tt0414993/">IMDb</a></td></tr>'
         self.assertEqual(metadata(BeautifulSoup(html,"html.parser")),dict(size=1610612736,imdb="tt0414993"))
 
-    @patch("results.lookup",return_value=7.1)
+    @patch("toloka_mcp.presentation.results.lookup",return_value=7.1)
     def test_common_rating(self,lookup):
         film = dict(title="The Fountain",year=2006)
         t = dict(title="The Fountain (2006) 1080p",size=4990000000,url="https://toloka.to/t42")

@@ -3,7 +3,7 @@ from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import httpx
-import utopia
+from toloka_mcp.trackers import utopia
 import server
 
 
@@ -23,11 +23,11 @@ class Utp(unittest.TestCase):
         self.assertEqual(page["topics"][0]["seeders"],0)
         self.assertEqual(page["topics"][0]["url"],"https://utp.to/torrents/42")
 
-    @patch("utopia.keyring")
-    @patch("utopia.hidden",return_value="dummy")
-    @patch("utopia.request")
+    @patch("toloka_mcp.trackers.utopia.keyring")
+    @patch("toloka_mcp.trackers.utopia.hidden",return_value="dummy")
+    @patch("toloka_mcp.trackers.utopia.request")
     def test_key(self,request,hidden,store):
-        with TemporaryDirectory() as root, patch("utopia.MARKER",Path(root)/"enabled"):
+        with TemporaryDirectory() as root, patch("toloka_mcp.trackers.utopia.MARKER",Path(root)/"enabled"):
             request.return_value={"status":"login_required"}
             with self.assertRaises(SystemExit):
                 utopia.credential("login")
@@ -40,12 +40,12 @@ class Utp(unittest.TestCase):
             self.assertFalse(utopia.MARKER.exists())
             store.delete_password.assert_called_once()
 
-    @patch("results.lookup",new=lambda key: None)
+    @patch("toloka_mcp.presentation.results.lookup",new=lambda key: None)
     @patch("server.LOCAL",True)
-    @patch("utopia.MARKER")
-    @patch("local_search.browse")
-    @patch("utopia.browse")
-    @patch("mazepa.browse",return_value=[{"status":"ok","topics":[]}])
+    @patch("toloka_mcp.trackers.utopia.MARKER")
+    @patch("toloka_mcp.trackers.local_search.browse")
+    @patch("toloka_mcp.trackers.utopia.browse")
+    @patch("toloka_mcp.trackers.mazepa.browse",return_value=[{"status":"ok","topics":[]}])
     def test_combined(self,mazepa,utp,toloka,marker):
         def result(url):
             return [{"status":"ok","topics":[dict(title="Hope (2026) 1080p",url=url)]}]
@@ -72,7 +72,7 @@ class Utp(unittest.TestCase):
 
 class BrowserUtp(unittest.TestCase):
     def test_links(self):
-        from utp_web import topics
+        from toloka_mcp.trackers.utp_web import topics
         rows = topics("""<nav><a href="/torrents/8">other</a></nav>
         <table><tr><td><a href="/torrents/42?private=1">Hope (2026)</a></td>
         <td>1.5 GiB</td><td class="seeders">0</td></tr></table>
@@ -83,15 +83,15 @@ class BrowserUtp(unittest.TestCase):
                                     tracker="UTP",size=1610612736,seeders=0)])
 
     def test_browser_dispatch(self):
-        with TemporaryDirectory() as root, patch("utopia.MARKER",Path(root)/"enabled"):
+        with TemporaryDirectory() as root, patch("toloka_mcp.trackers.utopia.MARKER",Path(root)/"enabled"):
             utopia.MARKER.write_text("browser")
-            with patch("utp_web.browse",return_value=[]) as search:
+            with patch("toloka_mcp.trackers.utp_web.browse",return_value=[]) as search:
                 utopia.browse(["Hope"])
                 search.assert_called_once_with(["Hope"])
 
     def test_denied(self):
         from unittest.mock import MagicMock
-        from utp_web import visit,fill_login,Error
+        from toloka_mcp.trackers.utp_web import visit,fill_login,Error
         page = MagicMock()
         page.url = "https://utp.to/login"
         self.assertEqual(visit(page,"Hope")["status"],"login_required")
@@ -104,13 +104,13 @@ class BrowserUtp(unittest.TestCase):
         self.assertEqual(visit(page,"Hope")["status"],"filter_unconfirmed")
 
     def test_terminal_login_no_window(self):
-        import utp_web
+        from toloka_mcp.trackers import utp_web
         events = []
-        with TemporaryDirectory() as root, patch("utp_web.MARKER",Path(root)/"mode"), \
+        with TemporaryDirectory() as root, patch("toloka_mcp.trackers.utp_web.MARKER",Path(root)/"mode"), \
                 patch("builtins.input",side_effect=lambda _: events.append("user") or "example"), \
-                patch("utp_web.hidden",side_effect=lambda _: events.append("password") or "dummy"), \
-                patch("utp_web.browser") as browser, patch("utp_web.fill_login",return_value=True), \
-                patch("utp_web.visit",return_value={"status":"ok"}):
+                patch("toloka_mcp.trackers.utp_web.hidden",side_effect=lambda _: events.append("password") or "dummy"), \
+                patch("toloka_mcp.trackers.utp_web.browser") as browser, patch("toloka_mcp.trackers.utp_web.fill_login",return_value=True), \
+                patch("toloka_mcp.trackers.utp_web.visit",return_value={"status":"ok"}):
             from unittest.mock import MagicMock
             browser.side_effect = lambda headless: events.append(headless) or MagicMock()
             utp_web.credential("login")

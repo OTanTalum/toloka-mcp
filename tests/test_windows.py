@@ -21,7 +21,7 @@ class WindowsLogin(unittest.TestCase):
         self.assertTrue(self.run_command("login","--terminal",platform="darwin")[0].kwargs["terminal"])
 
     def test_utp(self):
-        with patch("utopia.MARKER") as marker, patch("utp_web.credential") as login:
+        with patch("toloka_mcp.trackers.utopia.MARKER") as marker, patch("toloka_mcp.trackers.utp_web.credential") as login:
             marker.exists.return_value = False
             self.run_command("login","utp")
             self.run_command("login","utp","--terminal")

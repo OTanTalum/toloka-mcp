@@ -7,8 +7,8 @@ import shutil
 import subprocess
 import sys
 
-from local_search import browse
-from auth_status import explain
+from toloka_mcp.trackers.local_search import browse
+from toloka_mcp.trackers.auth_status import explain
 
 ROOT = Path(__file__).resolve().parent
 
@@ -65,8 +65,8 @@ def find_codex():
 
 
 def check_both(login=False,manual=False):
-    import utopia
-    import utp_web
+    from toloka_mcp.trackers import utopia
+    from toloka_mcp.trackers import utp_web
     failures = []
     for site in ("toloka","utp"):
         try:
@@ -101,7 +101,7 @@ def main():
     if sys.argv[1:2] == ["search"]:
         import logging
         logging.getLogger("httpx").setLevel(logging.WARNING)
-        from results import display
+        from toloka_mcp.presentation.results import display
         from server import search, search_movies, Movie
         cli = argparse.ArgumentParser(prog="kit.py search")
         cli.add_argument("query")
@@ -134,7 +134,7 @@ def main():
     if args.site == "utp":
         if action not in ("login","status","logout"):
             parser.error("UTP підтримує login, status, logout")
-        import utopia
+        from toloka_mcp.trackers import utopia
         if action != "login" and not utopia.MARKER.exists():
             raise SystemExit("UTP не підключено. Виконайте uv run kit.py login utp")
         if action != "login" and (args.api or args.browser):
@@ -142,7 +142,7 @@ def main():
         if action == "login" and utopia.MARKER.exists() and args.api == utopia.web_mode():
             raise SystemExit("Для зміни способу входу спочатку виконайте uv run kit.py logout utp")
         if not args.api and (action == "login" or utopia.web_mode()):
-            import utp_web
+            from toloka_mcp.trackers import utp_web
             utp_web.credential(action,manual=args.browser)
         else:
             utopia.credential(action)

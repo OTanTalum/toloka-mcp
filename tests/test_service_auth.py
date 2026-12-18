@@ -12,7 +12,7 @@ class ServiceTools(unittest.IsolatedAsyncioTestCase):
             name = "auth_"+site
             self.assertEqual(set(tools[name].inputSchema["properties"]),{"action","mode"})
             with patch("server.LOCAL",True), patch("service_auth.probe",return_value="ok") as probe, \
-                    patch("service_auth.launch") as launch, patch("utopia.MARKER") as marker:
+                    patch("service_auth.launch") as launch, patch("toloka_mcp.trackers.utopia.MARKER") as marker:
                 marker.exists.return_value=False
                 response = await server.mcp.call_tool(name,{})
                 self.assertEqual(response.structuredContent["status"],"ok")
@@ -29,7 +29,7 @@ class ServiceTools(unittest.IsolatedAsyncioTestCase):
             launch.assert_not_called()
 
     def test_api_unchanged(self):
-        with patch("utopia.MARKER"),patch("utopia.web_mode",return_value=False),patch("service_auth.launch") as launch:
+        with patch("toloka_mcp.trackers.utopia.MARKER"),patch("toloka_mcp.trackers.utopia.web_mode",return_value=False),patch("service_auth.launch") as launch:
             self.assertEqual(auth.authenticate("utp","login","terminal")["status"],"api_configured")
             launch.assert_not_called()
 

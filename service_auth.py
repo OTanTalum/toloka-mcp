@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 
-from auth_status import explain
+from toloka_mcp.trackers.auth_status import explain
 
 ROOT = Path(__file__).resolve().parent
 SITES = ("toloka","utp")
@@ -15,13 +15,13 @@ MODES = ("terminal","browser")
 
 def probe(site):
     if site == "toloka":
-        from local_search import browse
+        from toloka_mcp.trackers.local_search import browse
         return browse([],probe=True)[0]["status"]
-    import utopia
+    from toloka_mcp.trackers import utopia
     if not utopia.MARKER.exists():
         return "not_configured"
     if utopia.web_mode():
-        import utp_web
+        from toloka_mcp.trackers import utp_web
         return utp_web.probe()
     # Keep API credentials and keyring errors outside the MCP response.
     result = subprocess.run([sys.executable,str(ROOT/"kit.py"),"status","utp"],
@@ -64,7 +64,7 @@ def authenticate(site,action,mode):
             state = "check_failed"
         return {"service":site,"status":state,"message":explain(site,state)}
     if site=="utp":
-        import utopia
+        from toloka_mcp.trackers import utopia
         if utopia.MARKER.exists() and not utopia.web_mode():
             return {"service":site,"status":"api_configured",
                     "message":"UTP використовує API. Перевірте доступ через status. Ключ залишено без змін."}

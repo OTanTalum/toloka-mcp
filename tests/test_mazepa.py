@@ -3,7 +3,7 @@ from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import httpx
-import mazepa
+from toloka_mcp.trackers import mazepa
 import server
 
 URL = "https://mazepa.to/topic-chornyj-lebid-black-swan-2010-web-dl-1080p-t=2569.html"
@@ -17,17 +17,17 @@ class Mazepa(unittest.TestCase):
             else:
                 data = f"<urlset><url><loc>{URL}</loc></url><url><loc>https://example.org/</loc></url></urlset>"
             return httpx.Response(200,text=data)
-        with TemporaryDirectory() as root, patch("mazepa.CACHE",Path(root)/"index"):
+        with TemporaryDirectory() as root, patch("toloka_mcp.trackers.mazepa.CACHE",Path(root)/"index"):
             with httpx.Client(transport=httpx.MockTransport(reply)) as client:
                 self.assertEqual(mazepa.index(client),[URL])
             self.assertEqual(mazepa.index(None),[URL])
 
-    @patch("results.lookup",new=lambda key: None)
+    @patch("toloka_mcp.presentation.results.lookup",new=lambda key: None)
     @patch("server.LOCAL",False)
-    @patch("mazepa.index",return_value=[URL])
-    @patch("mazepa.title",return_value={"title":"Чорний лебідь / Black Swan (2010) WEB-DL 1080p Ukr"})
+    @patch("toloka_mcp.trackers.mazepa.index",return_value=[URL])
+    @patch("toloka_mcp.trackers.mazepa.title",return_value={"title":"Чорний лебідь / Black Swan (2010) WEB-DL 1080p Ukr"})
     def test_search(self,title,index):
-        cache = patch("mazepa.TITLES",mazepa.PublicCache(10,900))
+        cache = patch("toloka_mcp.trackers.mazepa.TITLES",mazepa.PublicCache(10,900))
         cache.start()
         self.addCleanup(cache.stop)
         film = server.Movie(title="Black Swan",alternate="Чорний лебідь",year=2010)

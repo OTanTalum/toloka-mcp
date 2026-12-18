@@ -107,7 +107,7 @@ def browse(terms):
     if not MARKER.exists():
         return [{"status":"login_required"}]
     if web_mode():
-        import utp_web
+        from toloka_mcp.trackers import utp_web
         return utp_web.browse(terms)
     try:
         token = keyring.get_password(SERVICE,"api")

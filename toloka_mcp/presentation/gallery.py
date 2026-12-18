@@ -10,7 +10,7 @@ import httpx
 
 
 def rating(ident):
-    from results import lookup
+    from toloka_mcp.presentation.results import lookup
     return lookup((ident,"","","movie"))
 
 

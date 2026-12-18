@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 import server
-from catalog import director_query, lookup
+from toloka_mcp.search.catalog import director_query, lookup
 
 
 class Chat(unittest.TestCase):
@@ -11,7 +11,7 @@ class Chat(unittest.TestCase):
             self.assertEqual(lookup(q)[0]["id"],"Q192762")
         self.assertIsNone(director_query("Чорний лебідь"))
 
-    @patch("results.lookup",new=lambda key: None)
+    @patch("toloka_mcp.presentation.results.lookup",new=lambda key: None)
     @patch("server.films")
     @patch("server.local_results")
     def test_modes(self, browser, films):
@@ -26,11 +26,11 @@ class Chat(unittest.TestCase):
 
 class Session(unittest.TestCase):
     def test_signed_out(self):
-        from local_search import parse
+        from toloka_mcp.trackers.local_search import parse
         self.assertEqual(parse('<a href="login.php">Вхід</a>')["status"],"login_required")
 
     def test_topic_links(self):
-        from local_search import parse
+        from toloka_mcp.trackers.local_search import parse
         html = """<a href="login.php?logout=true">Вихід</a><table><tr><td>
         <a class="genmed" href="t123">Фонтан (2006)</a>
         <a class="genmed" href="https://example.com/t123">External</a>
@@ -38,7 +38,7 @@ class Session(unittest.TestCase):
         self.assertEqual(parse(html)["topics"],[{"url":"https://toloka.to/t123","title":"Фонтан (2006)"}])
 
     def test_session_states(self):
-        from local_search import parse, session_state
+        from toloka_mcp.trackers.local_search import parse, session_state
         self.assertEqual(parse("<title>Loading</title>")["status"], "unexpected_page")
         self.assertEqual(session_state('<input type="password">'), "login_required")
         self.assertEqual(session_state('<a href="login.php?logout=true"></a>'), "signed_in")

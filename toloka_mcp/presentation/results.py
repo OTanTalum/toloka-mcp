@@ -4,8 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 
 import httpx
-from releases import describe, norm
-from public_cache import PublicCache
+from toloka_mcp.search.releases import describe, norm
+from toloka_mcp.search.public_cache import PublicCache
 
 SCORES = PublicCache(512, 3600)
 

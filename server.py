@@ -9,10 +9,10 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from mcp.server.fastmcp import FastMCP
 from toloka_mcp.updates import StartupNotice
-from results import finish, navigation, HEADERS
+from toloka_mcp.presentation.results import finish, navigation, HEADERS
 from functools import wraps
 from inspect import signature
-from catalog import films, director_query
+from toloka_mcp.search.catalog import films, director_query
 from mcp.types import ToolAnnotations, CallToolResult, TextContent
 from pydantic import Field, BaseModel
 from typing import Annotated, Literal
@@ -159,11 +159,11 @@ def tracker_search_link(
 
 def local_results(terms, tracker="auto"):
     from concurrent.futures import ThreadPoolExecutor
-    import local_search
-    import utopia
+    from toloka_mcp.trackers import local_search
+    from toloka_mcp.trackers import utopia
     sources = {}
     if tracker in ("auto","mazepa"):
-        import mazepa
+        from toloka_mcp.trackers import mazepa
         sources["Mazepa"] = mazepa.browse
     if tracker in ("auto","toloka"):
         sources["Toloka"] = local_search.browse
@@ -197,8 +197,8 @@ def local_results(terms, tracker="auto"):
     return pages
 
 
-from releases import group, series_page, describe
-from gallery import enrich, export
+from toloka_mcp.search.releases import group, series_page, describe
+from toloka_mcp.presentation.gallery import enrich, export
 
 Person = Annotated[str, Field(min_length=1, max_length=100)]
 Offset = Annotated[int, Field(ge=0, le=99)]

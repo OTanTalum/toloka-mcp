@@ -37,7 +37,7 @@ class MCPTableTests(unittest.IsolatedAsyncioTestCase):
         with patch("server.LOCAL",True), patch("server.read") as read, \
                 patch("server.local_results") as pages, patch("server.films") as films, \
                 patch("server.enrich"), patch("server.export",return_value={"path":"test.html"}), \
-                patch("results.lookup",return_value=7.2):
+                patch("toloka_mcp.presentation.results.lookup",return_value=7.2):
             for name,params in cases.items():
                 with self.subTest(name=name):
                     self.assertEqual(tools[name].outputSchema,tools["search"].outputSchema)

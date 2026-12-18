@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright, Error
-from auth_status import blocked, browser_error, explain
+from toloka_mcp.trackers.auth_status import blocked, browser_error, explain
 
 BASE = "https://toloka.to/"
 PROFILE = Path.home() / ".toloka-mcp" / "chromium"
@@ -38,7 +38,7 @@ def parse(html):
         match = re.fullmatch(r"(?:https://toloka\.to/|/)?t([1-9]\d{0,9})/?(?:[?#].*)?", a["href"])
         title = " ".join(a.get_text().split())[:300]
         if match and title:
-            from results import metadata
+            from toloka_mcp.presentation.results import metadata
             topics[match[1]] = {"title":title, "url":BASE+"t"+match[1], **metadata(a.find_parent("tr"))}
     text = " ".join(soup.stripped_strings)
     if not topics and not re.search("нічого не знайдено|Пошук дав 0 результат", text, re.I):
@@ -84,7 +84,7 @@ def _browse(terms,login,logout,terminal,probe):
                 if terminal and (problem := blocked(response,page)):
                     raise SystemExit(explain("toloka",problem))
                 if terminal:
-                    from utopia import hidden
+                    from toloka_mcp.trackers.utopia import hidden
                     from urllib.parse import urljoin
                     form = page.locator('form[name="login"]')
                     if (not page.url.startswith(BASE) or form.count() != 1 or

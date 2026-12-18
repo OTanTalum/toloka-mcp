@@ -1,11 +1,11 @@
 import unittest
 from unittest.mock import patch,MagicMock
 from playwright.sync_api import Error
-from auth_status import browser_error
-from local_search import session_state
+from toloka_mcp.trackers.auth_status import browser_error
+from toloka_mcp.trackers.local_search import session_state
 import kit
-import utp_web
-from public_cache import PublicCache
+from toloka_mcp.trackers import utp_web
+from toloka_mcp.search.public_cache import PublicCache
 
 
 class Access(unittest.TestCase):
@@ -21,9 +21,9 @@ class Access(unittest.TestCase):
     def test_movie_title(self):
         self.assertEqual(session_state('<a href="/t32">Вихід (2020)</a><a href="/login.php">Вхід</a>'),"login_required")
 
-    @patch("utopia.web_mode",return_value=True)
-    @patch("utopia.MARKER")
-    @patch("utp_web.probe",return_value="ok")
+    @patch("toloka_mcp.trackers.utopia.web_mode",return_value=True)
+    @patch("toloka_mcp.trackers.utopia.MARKER")
+    @patch("toloka_mcp.trackers.utp_web.probe",return_value="ok")
     @patch("kit.browse",return_value=[{"status":"profile_busy"}])
     def test_independent(self,browse,credential,marker,mode):
         with self.assertRaises(SystemExit):
@@ -31,7 +31,7 @@ class Access(unittest.TestCase):
         credential.assert_called_once_with()
         browse.assert_called_once_with([],probe=True)
 
-    @patch("public_cache.monotonic")
+    @patch("toloka_mcp.search.public_cache.monotonic")
     def test_expiry(self,clock):
         cache = PublicCache(1,60)
         clock.return_value=0

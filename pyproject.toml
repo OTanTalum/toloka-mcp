@@ -30,22 +30,10 @@ build-backend = "hatchling.build"
 packages = ["toloka_mcp"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"auth_status.py" = "toloka_mcp/app/auth_status.py"
-"catalog.py" = "toloka_mcp/app/catalog.py"
-"gallery.html" = "toloka_mcp/app/gallery.html"
-"gallery.py" = "toloka_mcp/app/gallery.py"
 "kit.py" = "toloka_mcp/app/kit.py"
-"local_search.py" = "toloka_mcp/app/local_search.py"
-"mazepa.py" = "toloka_mcp/app/mazepa.py"
-"public_cache.py" = "toloka_mcp/app/public_cache.py"
-"releases.py" = "toloka_mcp/app/releases.py"
-"results.py" = "toloka_mcp/app/results.py"
 "server.py" = "toloka_mcp/app/server.py"
 "service_auth.py" = "toloka_mcp/app/service_auth.py"
-"smoke.py" = "toloka_mcp/app/smoke.py"
-"utopia.py" = "toloka_mcp/app/utopia.py"
-"utp_web.py" = "toloka_mcp/app/utp_web.py"
 ".agents/skills" = "toloka_mcp/app/.agents/skills"
 
 [tool.hatch.build.targets.sdist]
-include = ["/*.py", "/gallery.html", "/toloka_mcp", "/.agents/skills", "/README.md", "/pyproject.toml"]
+include = ["/*.py", "/tests", "/CHANGELOG.md", "/toloka_mcp", "/.agents/skills", "/README.md", "/pyproject.toml"]
