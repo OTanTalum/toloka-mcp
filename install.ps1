@@ -8,7 +8,7 @@
         if ($LASTEXITCODE -ne 0) { throw 'WinGet could not install uv.' }
         $env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:Path"
     }
-    $package = 'toloka-mcp @ https://github.com/OTanTalum/toloka-mcp/archive/621a91041e9f888495d0c94f0bac1a5f88244d38.zip#sha256=be4a967c88affe133baa3a12a7e7d18718f8a6285389719859b698ed258678b1'
+    $package = 'toloka-mcp @ https://github.com/OTanTalum/toloka-mcp/archive/0840506eca906e2d402c6a075b7cf13c813748b7.zip#sha256=70b0feb835fc0d4fbbabc5012a135d91ce90a5056c4839a5a13f4ed8f24ba42f'
     uv tool install --python 3.12 --reinstall-package toloka-mcp $package
     if ($LASTEXITCODE -ne 0) { throw 'Package installation failed.' }
     $bin = uv tool dir --bin
