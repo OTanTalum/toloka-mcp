@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 
+from .updates import check
 import questionary
 from questionary import Choice
 from rich.console import Console
@@ -109,11 +110,13 @@ def menu():
     console.print(Panel(f"Toloka MCP  {VERSION}  ·  Толока   Утопія   Mazepa",border_style="cyan"))
     while True:
         action = select("Виберіть дію",{"search":"Пошук","login":"Увійти",
-            "doctor":"Перевірити сесії","setup":"Налаштування","start":"Запустити Codex",
+            "doctor":"Перевірити сесії","check-update":"Перевірити оновлення","setup":"Налаштування","start":"Запустити Codex",
             "logout":"Вийти з трекера","exit":"Завершити"})
         if action in (None,"exit"):
             return 0
-        if action=="setup":
+        if action=="check-update":
+            console.print(check(force=True),markup=False)
+        elif action=="setup":
             setup()
         elif action=="search":
             query=questionary.text("Назва фільму або серіалу").ask()
@@ -135,15 +138,20 @@ def menu():
 
 def main():
     args = sys.argv[1:]
+    if args == ["check-update"]:
+        print(check(force=True))
+        return 0
     if args in (["--version"],["-V"]):
         print(VERSION)
         return 0
     if args in (["--help"],["-h"]):
-        print("toloka [setup | search НАЗВА [--year РІК] | login [toloka|utp|both] | status [toloka|utp] | doctor | logout СЕРВІС | codex | config | start | serve]")
+        print("toloka [setup | search НАЗВА [--year РІК] | login [toloka|utp|both] | status [toloka|utp] | doctor | check-update | logout СЕРВІС | codex | config | start | serve]")
         return 0
     if args==["serve"]:
         return run(script="server.py")
     if args in ([],["setup"],["login"],["logout"]):
+        if notice := check():
+            console.print(notice,style="yellow",markup=False)
         if not sys.stdin.isatty():
             console.print("Для меню відкрийте інтерактивний термінал.")
             return 1

@@ -7,7 +7,7 @@ from kit import config
 
 
 async def check():
-    params = StdioServerParameters(**config(), env=dict(os.environ))
+    params = StdioServerParameters(**config(), env=dict(os.environ,TOLOKA_CHECK_UPDATES="0"))
     async with stdio_client(params) as streams:
         async with ClientSession(*streams) as client:
             await client.initialize()

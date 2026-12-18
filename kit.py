@@ -183,4 +183,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["check-update"]:
+        from toloka_mcp.updates import check
+        print(check(force=True))
+    else:
+        if sys.argv[1:2] in (["search"],["start"],["setup"],["doctor"],["status"],["login"],["logout"]):
+            from toloka_mcp.updates import check
+            if notice := check():
+                print(notice,file=sys.stderr)
+        main()
