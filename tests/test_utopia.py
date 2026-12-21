@@ -14,6 +14,7 @@ class Utp(unittest.TestCase):
             self.assertEqual(req.url.params["name"],"Фонтан")
             self.assertNotIn("secret", str(req.url))
             attrs = dict(name="The Fountain 2006 2160p",size=123,seeders=0,
+                         created_at="2026-12-21T23:30:15.000000Z",
                          details_link="https://utp.to/torrents/42?token=secret",
                          download_link="secret",description="secret")
             return httpx.Response(200,json={"data":[{"attributes":attrs}]})
@@ -21,6 +22,7 @@ class Utp(unittest.TestCase):
             page = utopia.request(c,"Фонтан")
         self.assertNotIn("secret",str(page))
         self.assertEqual(page["topics"][0]["seeders"],0)
+        self.assertEqual(page["topics"][0]["added_on"],"2026-12-21")
         self.assertEqual(page["topics"][0]["url"],"https://utp.to/torrents/42")
 
     @patch("toloka_mcp.trackers.utopia.keyring")
@@ -75,12 +77,13 @@ class BrowserUtp(unittest.TestCase):
         from toloka_mcp.trackers.utp_web import topics
         rows = topics("""<nav><a href="/torrents/8">other</a></nav>
         <table><tr><td><a href="/torrents/42?private=1">Hope (2026)</a></td>
-        <td>1.5 GiB</td><td class="seeders">0</td></tr></table>
+        <td>1.5 GiB</td><td class="seeders">0</td>
+        <td class="torrent-search--list__age"><time datetime="2026-12-21 23:30:15">2 days ago</time></td></tr></table>
         <a href="/torrents/42">Hope</a>
         <a href="https://example.org/torrents/6">offsite</a>
         <a href="/torrents/42/download">private</a>""")
         self.assertEqual(rows,[dict(title="Hope (2026)",url="https://utp.to/torrents/42",
-                                    tracker="UTP",size=1610612736,seeders=0)])
+                                    tracker="UTP",size=1610612736,seeders=0,added_on="2026-12-21")])
 
     def test_browser_dispatch(self):
         with TemporaryDirectory() as root, patch("toloka_mcp.trackers.utopia.MARKER",Path(root)/"enabled"):

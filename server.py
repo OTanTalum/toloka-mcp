@@ -13,6 +13,7 @@ from toloka_mcp.presentation.results import finish, navigation, HEADERS
 from functools import wraps
 from inspect import signature
 from toloka_mcp.search.catalog import films, director_query
+from toloka_mcp.trackers.dates import release_date
 from mcp.types import ToolAnnotations, CallToolResult, TextContent
 from pydantic import Field, BaseModel
 from typing import Annotated, Literal
@@ -42,11 +43,17 @@ def read(feed):
         response.raise_for_status()
         if feed:
             items = ElementTree.fromstring(response.content).findall("./channel/item")
-            pairs = [(i.findtext("title"), i.findtext("link")) for i in items]
+            entries = [(i.findtext("title"), i.findtext("link"), i.findtext("pubDate")) for i in items]
         else:
             links = BeautifulSoup(response.content, "html.parser").select("a.forumlink[href]")
-            pairs = [(a.get_text(strip=True), base+a["href"][1:]) for a in links if a["href"].startswith("/")]
-        rows = [{"title":t[:500],"url":u} for t,u in pairs if t and re.fullmatch(r"https://toloka\.to/[tf]\d+",u or "")]
+            entries = [(a.get_text(strip=True), base+a["href"][1:], None) for a in links if a["href"].startswith("/")]
+        rows = []
+        for title, url, published in entries:
+            if title and re.fullmatch(r"https://toloka\.to/[tf]\d+", url or ""):
+                topic = {"title":title[:500], "url":url}
+                if added_on := release_date(published):
+                    topic["added_on"] = added_on
+                rows.append(topic)
         if not rows:
             raise ValueError("Не вдалося прочитати дані Толоки")
         cache[feed] = monotonic()+300, rows
@@ -59,6 +66,7 @@ class ReleaseRow(BaseModel):
     tracker: str
     title: str
     year: str
+    added_on: str | None
     quality: str
     size_gb: float | None
     imdb_rating: float | None

@@ -3,6 +3,7 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from toloka_mcp.presentation.results import finish,metadata,HEADERS
 import server
+import httpx
 
 
 class Tables(unittest.TestCase):
@@ -23,11 +24,20 @@ class Tables(unittest.TestCase):
     def test_rss(self,read):
         data=server.get_latest()
         self.assertIn(r"A \| B | — | — | — | —",data["summary"])
-        self.assertEqual(len(data["rows"][0]),7)
+        self.assertIsNone(data["rows"][0]["added_on"])
+
+    def test_rss_publication_date(self):
+        rss = """<rss><channel><item><title>Example</title><link>https://toloka.to/t2</link>
+        <pubDate>Mon, 21 Dec 2026 23:10:00 +0200</pubDate></item></channel></rss>"""
+        response = httpx.Response(200, text=rss, request=httpx.Request("GET", "https://toloka.to/rss.php"))
+        with patch.dict(server.cache, clear=True), patch("server.httpx.get", return_value=response):
+            data = server.get_latest()
+        self.assertEqual(data["rows"][0]["added_on"], "2026-12-21")
+        self.assertIn("| 2026-12-21 |", data["summary"])
 
     @patch("server.LOCAL",True)
     @patch("server.local_results",return_value=[{"status":"ok","topics":[dict(title="Show (2022) S02 720p",url="https://utp.to/torrents/4",tracker="UTP")]}])
     def test_series(self,browse):
         result=server.search_series("Show")
-        self.assertIn("UTP | Show · S02 | 2022 | 720p",result["summary"])
+        self.assertIn("UTP | Show · S02 | 2022 | — | 720p",result["summary"])
         self.assertEqual(result["summary"].splitlines()[0],finish({},[])["summary"].splitlines()[0])

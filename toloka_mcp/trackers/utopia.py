@@ -8,6 +8,7 @@ from time import sleep
 import httpx
 import keyring
 from keyring.errors import KeyringError
+from toloka_mcp.trackers.dates import release_date
 
 SERVICE = "toloka-mcp:utp.to"
 MARKER = Path.home() / ".toloka-mcp" / "utp-enabled"
@@ -51,6 +52,8 @@ def request(client, name=None):
             if not re.fullmatch("[1-9][0-9]{0,11}", ident) or not isinstance(title,str):
                 continue
             t = {"title":title[:300], "url":"https://utp.to/torrents/"+ident, "tracker":"UTP"}
+            if added_on := release_date(a.get("created_at")):
+                t["added_on"] = added_on
             imdb = str(a.get("imdb_id","")).removeprefix("tt")
             if re.fullmatch("[1-9][0-9]{4,9}|0[0-9]{6,9}",imdb):
                 t["imdb"] = "tt"+imdb.zfill(7)

@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import patch
 import server
 
-HEADER = "| Трекер | Назва | Рік | Якість | Розмір, ГБ | IMDb | Посилання |"
-FIELDS = {"tracker","title","year","quality","size_gb","imdb_rating","url"}
+HEADER = "| Трекер | Назва | Рік | Додано | Якість | Розмір, ГБ | IMDb | Посилання |"
+FIELDS = {"tracker","title","year","added_on","quality","size_gb","imdb_rating","url"}
 
 
 class MCPTableTests(unittest.IsolatedAsyncioTestCase):
@@ -12,7 +12,7 @@ class MCPTableTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(response.content),1)
         lines = response.content[0].text.splitlines()
         self.assertEqual(lines[0],HEADER)
-        self.assertEqual(lines[1],"|---|---|---:|---|---:|---:|---|")
+        self.assertEqual(lines[1],"|---|---|---:|---|---|---:|---:|---|")
         data = response.structuredContent
         self.assertEqual(data["summary"],response.content[0].text)
         self.assertEqual(len(data["rows"]),sum(line.startswith("| ") for line in lines[2:]))
@@ -33,7 +33,7 @@ class MCPTableTests(unittest.IsolatedAsyncioTestCase):
             "tracker_search_link":{"query":"Hope | test"},
         }
         self.assertEqual(set(tools),set(cases) | {"auth_toloka","auth_utp"})
-        topic = dict(title="Hope (2026) 1080p",url="https://toloka.to/t11")
+        topic = dict(title="Hope (2026) 1080p",url="https://toloka.to/t11",added_on="2026-12-21")
         with patch("server.LOCAL",True), patch("server.read") as read, \
                 patch("server.local_results") as pages, patch("server.films") as films, \
                 patch("server.enrich"), patch("server.export",return_value={"path":"test.html"}), \
@@ -48,6 +48,9 @@ class MCPTableTests(unittest.IsolatedAsyncioTestCase):
                     data = self.check_table(await server.mcp.call_tool(name,params))
                     self.assertEqual(len(data["rows"]),1)
                     self.assertIn("[Відкрити](",data["summary"])
+                    added_on = None if name in {"get_categories", "tracker_search_link"} else "2026-12-21"
+                    self.assertEqual(data["rows"][0]["added_on"], added_on)
+                    self.assertIn(f" | {added_on or '—'} | ", data["summary"])
 
     async def test_empty_and_ambiguous(self):
         with patch("server.films",return_value={"candidates":[{"label":"A","id":"Q1"}]}):
