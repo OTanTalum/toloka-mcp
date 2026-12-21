@@ -33,7 +33,7 @@ class Mazepa(unittest.TestCase):
         film = server.Movie(title="Black Swan",alternate="Чорний лебідь",year=2010)
         result = server.search_movies([film],tracker="mazepa")
         title.assert_called_once()
-        self.assertIn("Mazepa | Чорний лебідь / Black Swan | 2010 | 1080p",result["summary"])
+        self.assertIn("Mazepa | Чорний лебідь / Black Swan | 2010 | — | 1080p",result["summary"])
         self.assertEqual(len(result["films"][0]["variants"]),1)
         again = server.search_movies([film],tracker="mazepa")
         self.assertEqual(again,result)

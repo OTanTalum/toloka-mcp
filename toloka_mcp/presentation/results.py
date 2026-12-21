@@ -9,7 +9,7 @@ from toloka_mcp.search.public_cache import PublicCache
 
 SCORES = PublicCache(512, 3600)
 
-HEADERS = ("Трекер", "Назва", "Рік", "Якість", "Розмір, ГБ", "IMDb", "Посилання")
+HEADERS = ("Трекер", "Назва", "Рік", "Додано", "Якість", "Розмір, ГБ", "IMDb", "Посилання")
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 LINK = re.compile(r"https://(?:toloka\.to/t\d+|utp\.to/torrents/\d+|mazepa\.to/topic-[a-zA-Z0-9_-]+-t=\d+\.html)")
 
@@ -84,7 +84,7 @@ def row(topic,film):
         name += " (за адресою)"
         quality = ""
     url=t.get("url","")
-    return dict(tracker=t.get("tracker","Toloka"),title=name or raw,year=year,quality=quality,
+    return dict(tracker=t.get("tracker","Toloka"),title=name or raw,year=year,added_on=t.get("added_on"),quality=quality,
                 size_gb=t["size"]/1e9 if t.get("size") else None,imdb_rating=film.get("rating"),
                 url=url if LINK.fullmatch(url) else "",_key=key)
 
@@ -93,7 +93,7 @@ def cells(r):
     size = r["size_gb"]
     weight = "" if not size else ("<0,01" if size<.01 else f"{size:.2f}".replace(".",","))
     score = f'{r["imdb_rating"]:.1f}'.replace(".",",") if r["imdb_rating"] else ""
-    return [clean(v) or "—" for v in (r["tracker"],r["title"],r["year"],r["quality"],weight,score,r["url"])]
+    return [clean(v) or "—" for v in (r["tracker"],r["title"],r["year"],r["added_on"],r["quality"],weight,score,r["url"])]
 
 
 def finish(data,pairs,notes=()):
@@ -119,13 +119,13 @@ def finish(data,pairs,notes=()):
 
 
 def navigation(data,items,kind):
-    rows = [dict(tracker="Toloka",title=f"{kind} · {clean(t['title'])}",year="",quality="",
+    rows = [dict(tracker="Toloka",title=f"{kind} · {clean(t['title'])}",year="",added_on=None,quality="",
                  size_gb=None,imdb_rating=None,url=t["url"]) for t in items]
     return render(data,rows)
 
 
 def render(data,rows,notes=()):
-    lines = ["| "+" | ".join(HEADERS)+" |","|---|---|---:|---|---:|---:|---|"]
+    lines = ["| "+" | ".join(HEADERS)+" |","|---|---|---:|---|---|---:|---:|---|"]
     for r in rows:
         values = [re.sub(r"([\\|*_\x60\[\]<>])",r"\\\1",v) for v in cells(r)]
         if r["url"]:
@@ -153,7 +153,7 @@ def display(data):
         return
     table = Table(header_style="bold cyan",show_lines=True,padding=(0,1) if console.width>=100 else 0)
     for i,label in enumerate(HEADERS):
-        table.add_column(label,justify="right" if i in (2,4,5) else "left",ratio=3 if i in (1,3) else None)
+        table.add_column(label,justify="right" if i in (2,5,6) else "left",ratio=3 if i in (1,4) else None)
     for r in data["rows"]:
         values = [Text(v,overflow="fold") for v in cells(r)]
         if r["url"] and console.is_terminal:

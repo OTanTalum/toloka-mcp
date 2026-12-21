@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright, Error
 from toloka_mcp.trackers.auth_status import blocked, browser_error, explain
+from toloka_mcp.trackers.dates import release_date
 
 BASE = "https://toloka.to/"
 PROFILE = Path.home() / ".toloka-mcp" / "chromium"
@@ -39,7 +40,16 @@ def parse(html):
         title = " ".join(a.get_text().split())[:300]
         if match and title:
             from toloka_mcp.presentation.results import metadata
-            topics[match[1]] = {"title":title, "url":BASE+"t"+match[1], **metadata(a.find_parent("tr"))}
+            row = a.find_parent("tr")
+            topic = {"title":title, "url":BASE+"t"+match[1], **metadata(row)}
+            # The tracker's results table puts «Додано» in column 13.
+            cell = row.select_one(":scope > td:nth-child(13)")
+            if cell:
+                stamp = cell.select_one("time[datetime]")
+                date = release_date(stamp["datetime"]) if stamp else None
+                if added_on := date or release_date(cell.get_text(" ", strip=True)):
+                    topic["added_on"] = added_on
+            topics[match[1]] = topic
     text = " ".join(soup.stripped_strings)
     if not topics and not re.search("нічого не знайдено|Пошук дав 0 результат", text, re.I):
         return {"status":"unexpected_page"}

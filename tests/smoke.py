@@ -15,7 +15,7 @@ async def check():
             assert names == {"auth_toloka","auth_utp","search_movies","export_catalog","search_series","search_by_actor","search","search_by_director","get_latest","get_categories","tracker_search_link"}
             result = await client.call_tool("tracker_search_link",{"query":"Кобзар"})
             assert not result.isError and "tracker.php" in str(result)
-            assert result.content[0].text.startswith("| Трекер | Назва | Рік | Якість | Розмір, ГБ | IMDb | Посилання |")
+            assert result.content[0].text.startswith("| Трекер | Назва | Рік | Додано | Якість | Розмір, ГБ | IMDb | Посилання |")
             assert result.content[0].text == result.structuredContent["summary"]
             print("stdio OK", sorted(names))
 

@@ -10,6 +10,7 @@ from playwright.sync_api import Error, sync_playwright
 
 from toloka_mcp.trackers.utopia import MARKER, hidden
 from toloka_mcp.trackers.auth_status import blocked, browser_error, explain
+from toloka_mcp.trackers.dates import release_date
 
 BASE = "https://utp.to"
 PROFILE = MARKER.parent / "utp-chromium"
@@ -48,6 +49,9 @@ def topics(html):
         if row:
             from toloka_mcp.presentation.results import metadata
             item.update(metadata(row))
+            stamp = row.select_one(".torrent-search--list__age time[datetime]")
+            if stamp and (added_on := release_date(stamp["datetime"])):
+                item["added_on"] = added_on
             seeds = row.select_one(".torrent-listings__seeders, .torrent__seeders, td.seeders")
             if seeds and seeds.get_text(strip=True).isdigit():
                 item["seeders"] = int(seeds.get_text(strip=True))
